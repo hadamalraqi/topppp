@@ -1,0 +1,139 @@
+const {
+  ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder,
+} = require('discord.js');
+const { stmts, currentMonth } = require('../database');
+const { buildTopMembersEmbed } = require('../utils/embeds');
+const { buildRegionBoardPayload } = require('../utils/regionBoard');
+const { buildTextRegionBoardPayload } = require('../utils/textRegionBoard');
+const { canManageRegion, NO_PERMISSION_TEXT } = require('../utils/region');
+const R = require('../utils/regionActions');
+const { account } = require('../account');
+const { BLOCK_SELECT_ID } = require('../utils/blockActions');
+
+module.exports = {
+  name: 'interactionCreate',
+  async execute(interaction) {
+    try {
+      if (interaction.isChatInputCommand()) {
+        const command = interaction.client.commands.get(interaction.commandName);
+        if (!command) return;
+        await command.execute(interaction);
+        return;
+      }
+
+      const regionId = R.parseId(interaction.customId);
+      if (regionId) {
+        const { base, kind } = regionId;
+        const k = R.KINDS[kind];
+        if (!canManageRegion(interaction)) {
+          await interaction.reply({ content: NO_PERMISSION_TEXT, ephemeral: true });
+          return;
+        }
+
+        if (interaction.isButton() && base === R.BASE.addBtn) {
+          const modal = new ModalBuilder().setCustomId(R.makeId(R.BASE.addModal, kind)).setTitle(`إضافة سيرفر لـ${k.regionName}`);
+          const input = new TextInputBuilder()
+            .setCustomId(R.ADD_INPUT_ID)
+            .setLabel('آيدي السيرفر (أو أكثر)')
+            .setPlaceholder('123456789012345678')
+            .setStyle(TextInputStyle.Paragraph)
+            .setRequired(true);
+          modal.addComponents(new ActionRowBuilder().addComponents(input));
+          await interaction.showModal(modal);
+          return;
+        }
+
+        if (interaction.isModalSubmit() && base === R.BASE.addModal) {
+          const raw = interaction.fields.getTextInputValue(R.ADD_INPUT_ID);
+          const result = R.addRegionServers(interaction.client, interaction.user.id, raw, kind);
+          const text = R.formatAddResult(result, kind);
+          await interaction.reply({ content: text.length > 1900 ? `${text.slice(0, 1900)}…` : text, ephemeral: true });
+          return;
+        }
+
+        if (interaction.isButton() && base === R.BASE.removeBtn) {
+          const built = R.buildRemoveSelect(interaction.client, kind);
+          if (!built) { await interaction.reply({ content: `ℹ️ فاضي.`, ephemeral: true }); return; }
+          await interaction.reply({ content: `➖ اختر:`, components: [built.select], ephemeral: true });
+          return;
+        }
+
+        if (interaction.isStringSelectMenu() && base === R.BASE.removeSelect) {
+          const { removed, total } = R.removeRegionServers(interaction.values, kind);
+          await interaction.update({ content: `🗑️ تمت إزالة **${removed}**. (المتبقي: **${total}**)`, components: [] });
+          return;
+        }
+
+        if (interaction.isButton() && base === R.BASE.listBtn) {
+          await interaction.reply({ embeds: [R.buildRegionListEmbed(interaction.client, kind)], ephemeral: true });
+          return;
+        }
+
+        if (interaction.isChannelSelectMenu() && base === R.BASE.channelSelect) {
+          await interaction.deferUpdate();
+          const channelId = interaction.values[0];
+          const channel = interaction.guild.channels.cache.get(channelId)
+            || (await interaction.guild.channels.fetch(channelId).catch(() => null));
+          const result = await R.activatePanel(interaction.client, interaction.guild, channel, kind);
+          await interaction.followUp({ content: result.message, ephemeral: true });
+          return;
+        }
+      }
+
+      if (interaction.isStringSelectMenu() && interaction.customId === BLOCK_SELECT_ID) {
+        if (!canManageRegion(interaction)) {
+          await interaction.reply({ content: NO_PERMISSION_TEXT, ephemeral: true });
+          return;
+        }
+        const id = interaction.values[0];
+        const r = stmts.removeBlockedUser.run(id);
+        await interaction.update({
+          content: r.changes > 0 ? `✅ تم إلغاء حجب <@${id}>.` : `ℹ️ <@${id}> مو محجوب أصلًا.`,
+          components: [],
+          allowedMentions: { parse: [] },
+        });
+        return;
+      }
+
+      if (interaction.isButton()) {
+        const month = currentMonth();
+        if (interaction.customId === 'panel_top_servers') {
+          await interaction.deferReply({ ephemeral: true });
+          const payload = await buildRegionBoardPayload(account);
+          await interaction.editReply(payload);
+          return;
+        }
+        if (interaction.customId === 'panel_top_members') {
+          const rows = stmts.topMembersForGuild.all(interaction.guild.id, month, 10);
+          const embed = buildTopMembersEmbed(interaction.guild, rows, month);
+          await interaction.reply({ embeds: [embed], ephemeral: true });
+          return;
+        }
+        if (interaction.customId === 'panel_search_member') {
+          const modal = new ModalBuilder().setCustomId('panel_search_member_modal').setTitle('بحث عن عضو');
+          const input = new TextInputBuilder().setCustomId('user_id_input').setLabel('آيدي العضو').setStyle(TextInputStyle.Short).setRequired(true);
+          modal.addComponents(new ActionRowBuilder().addComponents(input));
+          await interaction.showModal(modal);
+          return;
+        }
+      }
+
+      if (interaction.isModalSubmit() && interaction.customId === 'panel_search_member_modal') {
+        const userId = interaction.fields.getTextInputValue('user_id_input').trim();
+        const month = currentMonth();
+        const row = stmts.getMember.get(interaction.guild.id, userId, month);
+        const minutes = row ? row.minutes : 0;
+        const hours = (minutes / 60).toFixed(1);
+        await interaction.reply({ content: `📊 <@${userId}> عنده **${hours}** ساعة تفاعل هذا الشهر.`, ephemeral: true });
+        return;
+      }
+    } catch (err) {
+      console.error('خطأ بمعالجة التفاعل:', err);
+      if (interaction.isRepliable()) {
+        const msg = { content: '⚠️ صار خطأ غير متوقع.' };
+        if (interaction.deferred || interaction.replied) await interaction.editReply(msg).catch(() => {});
+        else await interaction.reply({ ...msg, ephemeral: true }).catch(() => {});
+      }
+    }
+  },
+};

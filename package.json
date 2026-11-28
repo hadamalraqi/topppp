@@ -1,0 +1,22 @@
+{
+  "name": "region-voice-iq",
+  "version": "1.0.0",
+  "description": "بوت توب-ريجن لتتبع نشاط الفويس وترتيب السيرفرات/الأعضاء بعد استبعاد البوتات والحسابات الخاملة (المدفونة)",
+  "main": "src/index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/index.js",
+    "deploy": "node src/deploy-commands.js",
+    "preview": "node scripts/preview.js"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.0.9",
+    "better-sqlite3": "^11.3.0",
+    "discord.js": "^14.16.3",
+    "discord.js-selfbot-v13": "latest",
+    "dotenv": "^16.4.5"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,113 @@
+const { stmts, currentMonth } = require('./database');
+const { classifyVoiceMember } = require('./utils/idleDetection');
+const config = require('./config');
+
+const LONG_STAY_MS = config.voiceIdleAfterHours * 60 * 60 * 1000;
+
+// يتتبع من أي وقت كل عضو "مستقر" بنفس الروم الصوتي (بالذاكرة بس، يتصفّر مع إعادة تشغيل البوت
+// وهذا مقبول لأنه مؤقت بطبيعته). key: `${guildId}:${userId}` → { channelId, since }
+const channelSince = new Map();
+
+function snapshotGuild(guild, cfg = {}) {
+  const guildOptions = {
+    afkChannelId: guild.afkChannelId,
+    extraAfkChannelId: cfg.extra_afk_channel_id || null,
+  };
+  let beforeScreening = 0, bots = 0, idle = 0, realInteractors = 0;
+  const realMemberIds = [];
+
+  const raw = guild.voiceStates;
+  const voiceStates = raw && raw.cache ? raw.cache : raw;
+  if (!voiceStates || typeof voiceStates[Symbol.iterator] !== 'function') {
+    return { beforeScreening, bots, idle, realInteractors, realMemberIds };
+  }
+
+  const now = Date.now();
+  const seenKeys = new Set();
+
+  for (const [, voiceState] of voiceStates) {
+    if (!voiceState || !voiceState.channelId) continue;
+    beforeScreening += 1;
+    const member = voiceState.member || { user: { bot: false } };
+    const { isBot, isIdle, isRealInteractor } = classifyVoiceMember(member, voiceState, guildOptions);
+
+    // مكوث طويل (4 ساعات افتراضيًا) بنفس الروم بالضبط = يُنحسب خامل تلقائيًا.
+    // أي تغيير روم (حتى لو رجع لنفس الروم بعدين) يصفّر العداد من جديد.
+    let longStay = false;
+    if (!isBot) {
+      const key = `${guild.id}:${voiceState.id}`;
+      seenKeys.add(key);
+      const prev = channelSince.get(key);
+      if (!prev || prev.channelId !== voiceState.channelId) {
+        channelSince.set(key, { channelId: voiceState.channelId, since: now });
+      } else if (now - prev.since >= LONG_STAY_MS) {
+        longStay = true;
+      }
+    }
+
+    // فحص الحجب: المحجوب يُنحسب خامل
+    const blocked = stmts.isBlocked.get(voiceState.id);
+
+    if (isBot) bots += 1;
+    else if (isIdle || blocked || longStay) idle += 1;
+    else if (isRealInteractor) {
+      realInteractors += 1;
+      realMemberIds.push(voiceState.id);
+    }
+  }
+
+  // ننضف تتبع كل عضو طلع من الفويس بهذا السيرفر، عشان لو رجع يدخل يبدأ عدّ جديد من الصفر
+  const guildPrefix = `${guild.id}:`;
+  for (const key of channelSince.keys()) {
+    if (key.startsWith(guildPrefix) && !seenKeys.has(key)) channelSince.delete(key);
+  }
+
+  return { beforeScreening, bots, idle, realInteractors, realMemberIds };
+}
+
+function runTick(client) {
+  try { runTickInner(client); } catch (err) { console.error('⚠️ خطأ بلقطة الفويس:', err); }
+}
+
+function runTickInner(client) {
+  const month = currentMonth();
+  const minutesPerTick = config.tickIntervalSeconds / 60;
+
+  for (const guild of client.guilds.cache.values()) {
+    try {
+      const cfg = stmts.getGuildConfig.get(guild.id) || {};
+      const { beforeScreening, bots, idle, realInteractors, realMemberIds } = snapshotGuild(guild, cfg);
+
+      stmts.bumpGuildStats.run({
+        guild_id: guild.id, month,
+        person_minutes: realInteractors * minutesPerTick,
+        active_minutes: realInteractors > 0 ? minutesPerTick : 0,
+        peak_concurrent: realInteractors,
+        bot_minutes: bots * minutesPerTick,
+        idle_minutes: idle * minutesPerTick,
+        before_screening_minutes: beforeScreening * minutesPerTick,
+      });
+
+      stmts.bumpGuildPeaks.run({
+        guild_id: guild.id,
+        before: beforeScreening, bots, idle, real: realInteractors,
+      });
+
+      for (const userId of realMemberIds) {
+        stmts.bumpMemberMinutes.run({
+          guild_id: guild.id, user_id: userId, month, minutes: minutesPerTick,
+        });
+      }
+    } catch (guildErr) {
+      console.error(`⚠️ فشل لقطة ${guild.id}:`, guildErr);
+    }
+  }
+}
+
+function startVoiceTracker(client) {
+  const intervalMs = config.tickIntervalSeconds * 1000;
+  runTick(client);
+  return setInterval(() => runTick(client), intervalMs);
+}
+
+module.exports = { startVoiceTracker, runTick, snapshotGuild };
