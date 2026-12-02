@@ -9,6 +9,8 @@ const { canManageRegion, NO_PERMISSION_TEXT } = require('../utils/region');
 const R = require('../utils/regionActions');
 const { account } = require('../account');
 const { isRegion } = require('../utils/regions');
+const { refreshAllPanels } = require('./ready');
+const { handleRegionPanelInteraction } = require('../utils/regionPanelUi');
 const { BLOCK_SELECT_ID } = require('../utils/blockActions');
 
 module.exports = {
@@ -19,6 +21,25 @@ module.exports = {
         const command = interaction.client.commands.get(interaction.commandName);
         if (!command) return;
         await command.execute(interaction);
+        return;
+      }
+
+      // ── قوائم/أزرار لوحات الريجنات (متاحة للكل) ──
+      if (!interaction.isChatInputCommand() && (await handleRegionPanelInteraction(interaction))) return;
+
+      // ── 🔄 تحديث لوحات: يحدّث كل لوحات الريجنات فورًا ──
+      if (interaction.isButton() && interaction.customId === R.REFRESH_BTN) {
+        if (!canManageRegion(interaction)) {
+          await interaction.reply({ content: NO_PERMISSION_TEXT, ephemeral: true });
+          return;
+        }
+        await interaction.deferReply({ ephemeral: true });
+        const r = await refreshAllPanels(interaction.client);
+        let text;
+        if (r.busy) text = '⏳ فيه تحديث شغال حاليًا، جرّب بعد ثواني.';
+        else if (r.updated + r.failed === 0) text = 'ℹ️ ماكو لوحات مفعّلة لحد الآن. فعّلها من القوائم بنفس الرسالة.';
+        else text = `✅ تم تحديث **${r.updated}** لوحة` + (r.failed ? `\n⚠️ تعذر تحديث **${r.failed}** (تأكد من صلاحيات البوت أو إن الرسالة موجودة).` : '.');
+        await interaction.editReply({ content: text });
         return;
       }
 

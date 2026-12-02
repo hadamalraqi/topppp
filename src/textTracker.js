@@ -121,6 +121,7 @@ function handleMessage(message, botClient) {
     if (!isBlocked) {
       stmts.addTextTalker.run({ guild_id: guildId, month, user_id: userId });
       stmts.updateTextTalkerCount.run(guildId, month, guildId, month);
+      stmts.bumpTextMember.run({ guild_id: guildId, month, user_id: userId });
     }
   } catch (err) {
     console.error('⚠️ خطأ بعدّاد الكتابي:', err.message);

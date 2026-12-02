@@ -6,17 +6,20 @@ const { setNextRefreshAt } = require('../utils/refreshClock');
 
 let refreshing = false;
 
+/** يحدّث كل لوحات الريجنات فورًا. يرجع { busy } أو { updated, failed } */
 async function refreshAllPanels(client) {
-  if (refreshing) return;
+  if (refreshing) return { busy: true, updated: 0, failed: 0 };
   refreshing = true;
+  const stats = { busy: false, updated: 0, failed: 0 };
   try {
-    for (const k of Object.values(PANEL_KINDS)) await refreshKind(client, k);
+    for (const k of Object.values(PANEL_KINDS)) await refreshKind(client, k, stats);
   } finally {
     refreshing = false;
   }
+  return stats;
 }
 
-async function refreshKind(client, k) {
+async function refreshKind(client, k, stats = { updated: 0, failed: 0 }) {
   let payload = null;
   for (const guild of client.guilds.cache.values()) {
     const cfg = stmts.getRegionPanel.get(guild.id, k.key);
@@ -27,8 +30,10 @@ async function refreshKind(client, k) {
       const channel = await client.channels.fetch(channelId);
       const message = await channel.messages.fetch(messageId);
       if (!payload) payload = await k.buildPayload(account, { panel: true });
-      await message.edit({ ...payload, attachments: [] });
+      await message.edit({ ...payload, components: payload.components ?? [], attachments: [] });
+      stats.updated += 1;
     } catch (err) {
+      stats.failed += 1;
       console.warn(`⚠️ تعذر تحديث لوحة ${k.regionName} بسيرفر ${guild.id}:`, err.message);
     }
   }

@@ -101,6 +101,7 @@ const ASSIGN = {
   modal: 'region_assign_modal',    // region_assign_modal:gulf | :iraq
   input: 'region_assign_input',
 };
+const REFRESH_BTN = 'region_refresh_panels';
 
 const makeId = (base, kind) => `${base}:${kind}`;
 function parseId(customId) {
@@ -171,6 +172,7 @@ function buildPanelChooser() {
         `${i.emoji} **ريجن ${i.label}:** 🎙️ فويس • 💬 كتابي`,
         '',
         '🌍 **تعيين ريجن سيرفرات:** حط آيدي سيرفر واختار خليجي أو عراقي، وينتقل للوحات ذاك الريجن.',
+        '🔄 **تحديث لوحات:** يحدّث كل اللوحات الحالية فورًا بدون ما تنزلها من جديد.',
       ].join('\n')
     );
   const label = (kind) => {
@@ -186,7 +188,8 @@ function buildPanelChooser() {
       buildChannelRow('voice_iraq', label('voice_iraq')),
       buildChannelRow('text_iraq', label('text_iraq')),
       new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(ASSIGN.startBtn).setLabel('تعيين ريجن سيرفرات').setEmoji('🌍').setStyle(ButtonStyle.Primary)
+        new ButtonBuilder().setCustomId(ASSIGN.startBtn).setLabel('تعيين ريجن سيرفرات').setEmoji('🌍').setStyle(ButtonStyle.Primary),
+        new ButtonBuilder().setCustomId(REFRESH_BTN).setLabel('تحديث لوحات').setEmoji('🔄').setStyle(ButtonStyle.Success)
       ),
     ],
   };
@@ -378,7 +381,7 @@ async function activatePanel(client, guild, channel, kind = 'voice_gulf') {
 }
 
 module.exports = {
-  KINDS, PANEL_KINDS, BASE, ASSIGN, ADD_INPUT_ID,
+  KINDS, PANEL_KINDS, BASE, ASSIGN, REFRESH_BTN, ADD_INPUT_ID,
   makeId, parseId,
   buildRegionMenu, buildPanelChooser, buildChannelRow,
   buildAssignPicker, buildAssignModal, assignServersToRegion, formatAssignResult,

@@ -5,6 +5,7 @@ const { renderTextRegionImage, LAYOUT_ROWS } = require('./textRegionImage');
 const { nextRefreshUnix } = require('./refreshClock');
 const { buildEmptyRegionEmbed } = require('./embeds');
 const { REGIONS, regionGuildIds } = require('./regions');
+const { buildPanelComponents } = require('./regionPanelUi');
 
 const EMPTY_TEXT = { messages_month: 0, messages_today: 0, messages_week: 0, unique_talkers: 0 };
 
@@ -31,6 +32,7 @@ function collectTextEntries(client, limit = LAYOUT_ROWS.length, region = null) {
   candidates.sort((a, b) => b.messages_month - a.messages_month);
 
   return candidates.slice(0, limit).map(({ guild, stats }) => ({
+    id: guild.id,
     name: guild.name,
     iconURL: guild.iconURL({ extension: 'png', size: 256, forceStatic: true }),
     members: guild.memberCount,
@@ -73,6 +75,8 @@ async function buildTextRegionBoardPayload(client, opts = {}) {
       content: header + (opts.panel ? nextUpdateLine() : lastUpdateLine(month)),
       files: [new AttachmentBuilder(png, { name: 'text-top.png' })],
       embeds: [],
+      // لوحات الريجنات: قائمة بأعلى 10 سيرفرات كتابي + الأزرار
+      components: region && opts.panel ? buildPanelComponents('text', region, collectTextEntries(client, 10, region)) : [],
     };
   } catch (err) {
     // نطلّع السبب الحقيقي: يظهر بالرسالة عند تفعيل اللوحة وبلوق الـ Deploy

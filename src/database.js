@@ -70,6 +70,15 @@ CREATE TABLE IF NOT EXISTS text_talkers (
   PRIMARY KEY (guild_id, month, user_id)
 );
 
+-- عدد رسائل كل عضو بكل سيرفر (لقوائم أعلى الأعضاء بلوحات الريجن الكتابية)
+CREATE TABLE IF NOT EXISTS text_member_stats (
+  guild_id TEXT NOT NULL,
+  month TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  messages INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (guild_id, month, user_id)
+);
+
 CREATE TABLE IF NOT EXISTS blocked_users (
   user_id TEXT PRIMARY KEY,
   blocked_by TEXT,
@@ -242,6 +251,11 @@ const stmts = {
     SELECT COALESCE(SUM(ts.messages_month), 0) AS total
     FROM region_servers rs
     LEFT JOIN text_stats ts ON ts.guild_id = rs.guild_id AND ts.month = ?
+  `),
+
+  bumpTextMember: db.prepare(`
+    INSERT INTO text_member_stats (guild_id, month, user_id, messages) VALUES (@guild_id, @month, @user_id, 1)
+    ON CONFLICT(guild_id, month, user_id) DO UPDATE SET messages = messages + 1
   `),
 
   // ═══════════ الحجب ═══════════

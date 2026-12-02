@@ -5,6 +5,7 @@ const { renderRegionImage, LAYOUT_ROWS } = require('./regionImage');
 const { buildTopServersEmbed, buildEmptyRegionEmbed, buildLegendLine } = require('./embeds');
 const { nextRefreshUnix } = require('./refreshClock');
 const { REGIONS, regionGuildIds } = require('./regions');
+const { buildPanelComponents } = require('./regionPanelUi');
 
 const EMPTY_PEAKS = { peak_before: 0, peak_bots: 0, peak_idle: 0, peak_real: 0 };
 
@@ -49,6 +50,7 @@ function collectRegionEntries(client, limit = LAYOUT_ROWS.length, region = null)
   );
 
   return candidates.slice(0, limit).map(({ guild, peaks }) => ({
+    id: guild.id,
     name: guild.name,
     iconURL: guild.iconURL({ extension: 'png', size: 256, forceStatic: true }),
     members: guild.memberCount,
@@ -94,6 +96,8 @@ async function buildRegionBoardPayload(client, opts = {}) {
       content: header + (opts.panel ? nextUpdateLine() : lastUpdateLine(month)),
       files: [new AttachmentBuilder(png, { name: 'region-top.png' })],
       embeds: [],
+      // لوحات الريجنات: قائمة السيرفرات المصنفة (نفس سيرفرات الصورة بس) + الأزرار
+      components: region && opts.panel ? buildPanelComponents('voice', region, entries) : [],
     });
   } catch (err) {
     console.error('❌ فشل رسم صورة توب الريجن، راح نرجع للإيمبد:', err);
