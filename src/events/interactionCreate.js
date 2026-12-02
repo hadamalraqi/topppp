@@ -8,6 +8,7 @@ const { buildTextRegionBoardPayload } = require('../utils/textRegionBoard');
 const { canManageRegion, NO_PERMISSION_TEXT } = require('../utils/region');
 const R = require('../utils/regionActions');
 const { account } = require('../account');
+const { isRegion } = require('../utils/regions');
 const { BLOCK_SELECT_ID } = require('../utils/blockActions');
 
 module.exports = {
@@ -19,6 +20,30 @@ module.exports = {
         if (!command) return;
         await command.execute(interaction);
         return;
+      }
+
+      // ── 🌍 تعيين ريجن سيرفرات: زر ← اختيار الريجن ← مودال آيدي السيرفر ──
+      const [assignBase, assignRegion] = String(interaction.customId || '').split(':');
+      if (Object.values(R.ASSIGN).includes(assignBase) && assignBase !== R.ASSIGN.input) {
+        if (!canManageRegion(interaction)) {
+          await interaction.reply({ content: NO_PERMISSION_TEXT, ephemeral: true });
+          return;
+        }
+        if (interaction.isButton() && assignBase === R.ASSIGN.startBtn) {
+          await interaction.reply({ ...R.buildAssignPicker(), ephemeral: true });
+          return;
+        }
+        if (interaction.isButton() && assignBase === R.ASSIGN.pickBtn && isRegion(assignRegion)) {
+          await interaction.showModal(R.buildAssignModal(assignRegion));
+          return;
+        }
+        if (interaction.isModalSubmit() && assignBase === R.ASSIGN.modal && isRegion(assignRegion)) {
+          const raw = interaction.fields.getTextInputValue(R.ASSIGN.input);
+          const result = R.assignServersToRegion(interaction.user.id, raw, assignRegion);
+          const text = R.formatAssignResult(result, assignRegion);
+          await interaction.reply({ content: text.length > 1900 ? `${text.slice(0, 1900)}…` : text, ephemeral: true });
+          return;
+        }
       }
 
       const regionId = R.parseId(interaction.customId);

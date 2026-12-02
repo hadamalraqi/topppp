@@ -1,20 +1,25 @@
-const { AttachmentBuilder } = require('discord.js');
+const { AttachmentBuilder, EmbedBuilder } = require('discord.js');
 const config = require('../config');
 const { stmts, currentMonth } = require('../database');
 const { renderTextRegionImage, LAYOUT_ROWS } = require('./textRegionImage');
 const { nextRefreshUnix } = require('./refreshClock');
 const { buildEmptyRegionEmbed } = require('./embeds');
+const { REGIONS, regionGuildIds } = require('./regions');
 
 const EMPTY_TEXT = { messages_month: 0, messages_today: 0, messages_week: 0, unique_talkers: 0 };
 
 const nextUpdateLine = () => `⏳ **التحديث القادم:** <t:${nextRefreshUnix()}:R>`;
 const lastUpdateLine = (month, icon = '📅') => `-# ${icon} ${month} • آخر تحديث <t:${Math.floor(Date.now() / 1000)}:R>`;
 
-function collectTextEntries(client, limit = LAYOUT_ROWS.length) {
+function collectTextEntries(client, limit = LAYOUT_ROWS.length, region = null) {
   const month = currentMonth();
   const candidates = [];
 
+  // إذا حُدد ريجن (gulf/iraq): بس السيرفرات المعيّنة له. بدون ريجن: كل السيرفرات (السلوك القديم).
+  const allowed = region ? new Set(regionGuildIds(region)) : null;
+
   for (const guild of client.guilds.cache.values()) {
+    if (allowed && !allowed.has(guild.id)) continue;
     const stats = stmts.getTextStats.get(guild.id, month) || EMPTY_TEXT;
     candidates.push({
       guild,
@@ -37,23 +42,35 @@ function collectTextEntries(client, limit = LAYOUT_ROWS.length) {
   }));
 }
 
+function buildEmptyAssignedEmbed(region) {
+  const r = REGIONS[region];
+  return new EmbedBuilder()
+    .setColor(config.colors.embed)
+    .setTitle(`${r.emoji} ماكو سيرفرات بريجن ${r.label}`)
+    .setDescription('عيّن سيرفرات لهذا الريجن من `/panel` ← **🌍 تعيين ريجن سيرفرات**.');
+}
+
 async function buildTextRegionBoardPayload(client, opts = {}) {
   const month = currentMonth();
+  const region = opts.region && REGIONS[opts.region] ? opts.region : null;
+  // لوحات الريجنات: سطر عنوان يفرّق (💬 كتابي • خليجي/عراقي) فوق سطر التحديث
+  const header = region ? `**💬 كتابي • ${REGIONS[region].emoji} ريجن ${REGIONS[region].label}**\n` : '';
 
   // ما نرجع رسالة فاضية أبدًا: ديسكورد يرفضها بـ "Cannot send an empty message"
   if (client.guilds.cache.size === 0) {
     return { content: '', files: [], embeds: [buildEmptyRegionEmbed('text')] };
   }
 
-  const entries = collectTextEntries(client);
+  const entries = collectTextEntries(client, LAYOUT_ROWS.length, region);
   if (entries.length === 0) {
+    if (region) return { content: '', files: [], embeds: [buildEmptyAssignedEmbed(region)] };
     return { content: '', files: [], embeds: [buildEmptyRegionEmbed('text')] };
   }
 
   try {
     const png = await renderTextRegionImage(entries);
     return {
-      content: opts.panel ? nextUpdateLine() : lastUpdateLine(month),
+      content: header + (opts.panel ? nextUpdateLine() : lastUpdateLine(month)),
       files: [new AttachmentBuilder(png, { name: 'text-top.png' })],
       embeds: [],
     };

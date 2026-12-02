@@ -81,6 +81,25 @@ CREATE TABLE IF NOT EXISTS bot_settings (
   key TEXT PRIMARY KEY,
   value TEXT
 );
+
+-- ═══════════ الريجنات (خليجي / عراقي) ═══════════
+
+-- كل سيرفر ينتمي لريجن واحد: gulf أو iraq
+CREATE TABLE IF NOT EXISTS server_regions (
+  guild_id TEXT PRIMARY KEY,
+  region TEXT NOT NULL,
+  set_by TEXT,
+  set_at INTEGER NOT NULL
+);
+
+-- لوحات الريجنات: لكل سيرفر حد أقصى 4 لوحات (voice_gulf, text_gulf, voice_iraq, text_iraq)
+CREATE TABLE IF NOT EXISTS region_panels (
+  guild_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  channel_id TEXT,
+  message_id TEXT,
+  PRIMARY KEY (guild_id, kind)
+);
 `);
 
 // ترحيلات آمنة للنسخ القديمة (إضافة أعمدة إذا مو موجودة)
@@ -230,6 +249,19 @@ const stmts = {
   removeBlockedUser: db.prepare(`DELETE FROM blocked_users WHERE user_id = ?`),
   isBlocked: db.prepare(`SELECT 1 FROM blocked_users WHERE user_id = ?`),
   listBlocked: db.prepare(`SELECT * FROM blocked_users ORDER BY blocked_at DESC`),
+
+  // ═══════════ الريجنات (خليجي / عراقي) ═══════════
+  setServerRegion: db.prepare(`
+    INSERT INTO server_regions (guild_id, region, set_by, set_at) VALUES (@guild_id, @region, @set_by, @set_at)
+    ON CONFLICT(guild_id) DO UPDATE SET region = excluded.region, set_by = excluded.set_by, set_at = excluded.set_at
+  `),
+  getServerRegion: db.prepare(`SELECT * FROM server_regions WHERE guild_id = ?`),
+  listServersByRegion: db.prepare(`SELECT * FROM server_regions WHERE region = ? ORDER BY set_at ASC`),
+  getRegionPanel: db.prepare(`SELECT * FROM region_panels WHERE guild_id = ? AND kind = ?`),
+  saveRegionPanel: db.prepare(`
+    INSERT INTO region_panels (guild_id, kind, channel_id, message_id) VALUES (@guild_id, @kind, @channel_id, @message_id)
+    ON CONFLICT(guild_id, kind) DO UPDATE SET channel_id = excluded.channel_id, message_id = excluded.message_id
+  `),
 
   // ═══════════ إعدادات عامة (key/value) ═══════════
   getSetting: db.prepare(`SELECT value FROM bot_settings WHERE key = ?`),

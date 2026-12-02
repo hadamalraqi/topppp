@@ -1,5 +1,5 @@
 const { stmts } = require('../database');
-const { KINDS } = require('../utils/regionActions');
+const { PANEL_KINDS } = require('../utils/regionActions');
 const config = require('../config');
 const { account } = require('../account');
 const { setNextRefreshAt } = require('../utils/refreshClock');
@@ -10,7 +10,7 @@ async function refreshAllPanels(client) {
   if (refreshing) return;
   refreshing = true;
   try {
-    for (const k of Object.values(KINDS)) await refreshKind(client, k);
+    for (const k of Object.values(PANEL_KINDS)) await refreshKind(client, k);
   } finally {
     refreshing = false;
   }
@@ -19,9 +19,9 @@ async function refreshAllPanels(client) {
 async function refreshKind(client, k) {
   let payload = null;
   for (const guild of client.guilds.cache.values()) {
-    const cfg = stmts.getGuildConfig.get(guild.id);
-    const channelId = cfg?.[k.panelFields.channel];
-    const messageId = cfg?.[k.panelFields.message];
+    const cfg = stmts.getRegionPanel.get(guild.id, k.key);
+    const channelId = cfg?.channel_id;
+    const messageId = cfg?.message_id;
     if (!channelId || !messageId) continue;
     try {
       const channel = await client.channels.fetch(channelId);

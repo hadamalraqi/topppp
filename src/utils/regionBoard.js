@@ -4,6 +4,7 @@ const { stmts, currentMonth } = require('../database');
 const { renderRegionImage, LAYOUT_ROWS } = require('./regionImage');
 const { buildTopServersEmbed, buildEmptyRegionEmbed, buildLegendLine } = require('./embeds');
 const { nextRefreshUnix } = require('./refreshClock');
+const { REGIONS, regionGuildIds } = require('./regions');
 
 const EMPTY_PEAKS = { peak_before: 0, peak_bots: 0, peak_idle: 0, peak_real: 0 };
 
@@ -24,11 +25,15 @@ const lastUpdateLine = (month, icon = '📅') => `-# ${icon} ${month} • آخر
  *  - كل السيرفرات الي الحساب الشخصي موجود بيها (هو اللي يحسب).
  *    ملاحظة: client هنا لازم يكون عميل الحساب (src/account) حتى تجي الأسماء والصور صح.
  */
-function collectRegionEntries(client, limit = LAYOUT_ROWS.length) {
+function collectRegionEntries(client, limit = LAYOUT_ROWS.length, region = null) {
   const month = currentMonth();
   const candidates = [];
 
+  // إذا حُدد ريجن (gulf/iraq): بس السيرفرات المعيّنة له. بدون ريجن: كل السيرفرات (السلوك القديم).
+  const allowed = region ? new Set(regionGuildIds(region)) : null;
+
   for (const guild of client.guilds.cache.values()) {
+    if (allowed && !allowed.has(guild.id)) continue;
     candidates.push({
       guild,
       peaks: stmts.getGuildPeaks.get(guild.id) || EMPTY_PEAKS,
@@ -63,27 +68,46 @@ function collectRegionEntries(client, limit = LAYOUT_ROWS.length) {
  */
 async function buildRegionBoardPayload(client, opts = {}) {
   const month = currentMonth();
+  const region = opts.region && REGIONS[opts.region] ? opts.region : null;
+  // لوحات الريجنات: سطر عنوان يفرّق (🎙️ فويس • خليجي/عراقي) فوق سطر التحديث
+  const header = region ? `**🎙️ فويس • ${REGIONS[region].emoji} ريجن ${REGIONS[region].label}**\n` : '';
   const withPanel = (payload) => payload; // بدون أزرار — اللوحة صورة + سطر التحديث فقط
+
+  if (region && regionGuildIds(region).length === 0) {
+    return withPanel({ content: '', files: [], embeds: [buildEmptyAssignedEmbed(region)] });
+  }
 
   // الريجن = كل السيرفرات الي الحساب الشخصي موجود بيها
   if (client.guilds.cache.size === 0) {
     return withPanel({ content: '', files: [], embeds: [buildEmptyRegionEmbed()] });
   }
 
-  const entries = collectRegionEntries(client);
-  if (entries.length === 0) return withPanel(buildFallbackPayload(client, month));
+  const entries = collectRegionEntries(client, LAYOUT_ROWS.length, region);
+  if (entries.length === 0) {
+    if (region) return withPanel({ content: '', files: [], embeds: [buildEmptyAssignedEmbed(region)] });
+    return withPanel(buildFallbackPayload(client, month));
+  }
 
   try {
     const png = await renderRegionImage(entries);
     return withPanel({
-      content: opts.panel ? nextUpdateLine() : lastUpdateLine(month),
+      content: header + (opts.panel ? nextUpdateLine() : lastUpdateLine(month)),
       files: [new AttachmentBuilder(png, { name: 'region-top.png' })],
       embeds: [],
     });
   } catch (err) {
     console.error('❌ فشل رسم صورة توب الريجن، راح نرجع للإيمبد:', err);
+    if (region) return withPanel({ content: header, files: [], embeds: [buildEmptyAssignedEmbed(region)] });
     return withPanel(buildFallbackPayload(client, month));
   }
+}
+
+function buildEmptyAssignedEmbed(region) {
+  const r = REGIONS[region];
+  return new EmbedBuilder()
+    .setColor(config.colors.embed)
+    .setTitle(`${r.emoji} ماكو سيرفرات بريجن ${r.label}`)
+    .setDescription('عيّن سيرفرات لهذا الريجن من `/panel` ← **🌍 تعيين ريجن سيرفرات**.');
 }
 
 function buildFallbackPayload(client, month) {

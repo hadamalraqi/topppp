@@ -5,6 +5,9 @@ const {
   ButtonStyle,
   ChannelSelectMenuBuilder,
   StringSelectMenuBuilder,
+  ModalBuilder,
+  TextInputBuilder,
+  TextInputStyle,
   ChannelType,
   PermissionFlagsBits,
 } = require('discord.js');
@@ -14,6 +17,7 @@ const { isValidGuildId } = require('./region');
 const { buildRegionBoardPayload } = require('./regionBoard');
 const { buildTextRegionBoardPayload } = require('./textRegionBoard');
 const { account } = require('../account');
+const { REGIONS, regionGuildIds } = require('./regions');
 
 const KINDS = {
   voice: {
@@ -69,15 +73,46 @@ const BASE = {
 const ADD_INPUT_ID = 'region_add_input';
 const BASE_IDS = new Set(Object.values(BASE));
 
+// ═══════════ لوحات الريجنات: فويس/كتابي × خليجي/عراقي = 4 لوحات ═══════════
+const PANEL_TYPES = {
+  voice: { label: 'الفويس', emoji: '🎙️', build: buildRegionBoardPayload },
+  text: { label: 'الكتابي', emoji: '💬', build: buildTextRegionBoardPayload },
+};
+const PANEL_KINDS = {};
+for (const [type, t] of Object.entries(PANEL_TYPES)) {
+  for (const [regionKey, r] of Object.entries(REGIONS)) {
+    const key = `${type}_${regionKey}`;
+    PANEL_KINDS[key] = {
+      key,
+      type,
+      region: regionKey,
+      label: t.label,
+      emoji: t.emoji,
+      regionName: `لوحة ${t.label} — ريجن ${r.label}`,
+      buildPayload: (client, opts = {}) => t.build(client, { ...opts, region: regionKey }),
+    };
+  }
+}
+
+// أزرار/مودال "تعيين ريجن سيرفرات"
+const ASSIGN = {
+  startBtn: 'region_assign_start',
+  pickBtn: 'region_assign_pick',   // region_assign_pick:gulf | :iraq
+  modal: 'region_assign_modal',    // region_assign_modal:gulf | :iraq
+  input: 'region_assign_input',
+};
+
 const makeId = (base, kind) => `${base}:${kind}`;
 function parseId(customId) {
   const [base, kind] = String(customId || '').split(':');
-  if (!BASE_IDS.has(base) || !KINDS[kind]) return null;
+  if (!BASE_IDS.has(base)) return null;
+  // أزرار إدارة السيرفرات (add/remove/list) = KINDS القديمة؛ قوائم اختيار الروم = لوحات الريجنات
+  if (base === BASE.channelSelect ? !PANEL_KINDS[kind] : !KINDS[kind]) return null;
   return { base, kind };
 }
 
-function buildChannelRow(kind = 'voice', placeholderOverride = null) {
-  const k = KINDS[kind];
+function buildChannelRow(kind = 'voice_gulf', placeholderOverride = null) {
+  const k = PANEL_KINDS[kind] || KINDS[kind];
   return new ActionRowBuilder().addComponents(
     new ChannelSelectMenuBuilder()
       .setCustomId(makeId(BASE.channelSelect, kind))
@@ -99,7 +134,6 @@ function buildButtonsRow(kind) {
 
 function buildRegionMenu(kind = 'voice') {
   const k = KINDS[kind];
-  const sec = config.panelRefreshSeconds;
   const embed = new EmbedBuilder()
     .setColor(config.colors.embed)
     .setTitle(`⚙️ إدارة ${k.regionName}`)
@@ -110,38 +144,120 @@ function buildRegionMenu(kind = 'voice') {
         '➕ **إضافة** — حط آيدي سيرفر',
         '➖ **إزالة** — اختار من المضافين',
         '📋 **عرض** — السيرفرات المضافة',
-        `📌 **القائمة** — اختار روم اللوحة (تتحدث كل **${sec}** ثانية)`,
+        `📌 لوحات الريجنات (خليجي/عراقي) تفعّلها من \`/panel\``,
       ].join('\n')
     );
   return {
     embeds: [embed],
-    components: [buildButtonsRow(kind), buildChannelRow(kind)],
+    components: [buildButtonsRow(kind)],
   };
 }
 
 /**
- * رسالة !panel: تختار رومين بنفس الرسالة — فويس + كتابي.
+ * رسالة /panel: 4 قوائم (فويس + كتابي لكل ريجن) + زر تعيين ريجن السيرفرات.
  */
 function buildPanelChooser() {
   const sec = config.panelRefreshSeconds;
+  const g = REGIONS.gulf;
+  const i = REGIONS.iraq;
   const embed = new EmbedBuilder()
     .setColor(config.colors.embed)
     .setTitle('📌 تفعيل اللوحات')
     .setDescription(
       [
-        `اختر روم الفويس وروم الكتابي — كل لوحة تنزل بالروم المختص، وتتحدث كل **${sec}** ثانية.`,
+        `اختر روم كل لوحة — كل لوحة تنزل بالروم الي تحدده وتتحدث كل **${sec}** ثانية.`,
         '',
-        '🎙️ **الفويس:** أعلى عدد متفاعلين',
-        '💬 **الكتابي:** أعلى عدد رسائل شهرية',
+        `${g.emoji} **ريجن ${g.label}:** 🎙️ فويس • 💬 كتابي`,
+        `${i.emoji} **ريجن ${i.label}:** 🎙️ فويس • 💬 كتابي`,
+        '',
+        '🌍 **تعيين ريجن سيرفرات:** حط آيدي سيرفر واختار خليجي أو عراقي، وينتقل للوحات ذاك الريجن.',
       ].join('\n')
     );
+  const label = (kind) => {
+    const k = PANEL_KINDS[kind];
+    const r = REGIONS[k.region];
+    return `${k.emoji} لوحة ${k.label} — ${r.emoji} ${r.label}`;
+  };
   return {
     embeds: [embed],
     components: [
-      buildChannelRow('voice', '🎙️ اختر روم لوحة الفويس'),
-      buildChannelRow('text',  '💬 اختر روم لوحة الكتابي'),
+      buildChannelRow('voice_gulf', label('voice_gulf')),
+      buildChannelRow('text_gulf', label('text_gulf')),
+      buildChannelRow('voice_iraq', label('voice_iraq')),
+      buildChannelRow('text_iraq', label('text_iraq')),
+      new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId(ASSIGN.startBtn).setLabel('تعيين ريجن سيرفرات').setEmoji('🌍').setStyle(ButtonStyle.Primary)
+      ),
     ],
   };
+}
+
+// ═══════════ تعيين ريجن السيرفرات ═══════════
+
+/** الخطوة 1: اختيار الريجن (خليجي / عراقي) */
+function buildAssignPicker() {
+  const g = REGIONS.gulf;
+  const i = REGIONS.iraq;
+  return {
+    content: '🌍 **تعيين ريجن سيرفرات** — اختر الريجن، بعدها تكتب آيدي السيرفر:',
+    components: [
+      new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId(makeId(ASSIGN.pickBtn, 'gulf')).setLabel(`ريجن ${g.label}`).setEmoji(g.emoji).setStyle(ButtonStyle.Success),
+        new ButtonBuilder().setCustomId(makeId(ASSIGN.pickBtn, 'iraq')).setLabel(`ريجن ${i.label}`).setEmoji(i.emoji).setStyle(ButtonStyle.Success)
+      ),
+    ],
+  };
+}
+
+/** الخطوة 2: نافذة كتابة آيدي السيرفر (أو أكثر) */
+function buildAssignModal(region) {
+  const r = REGIONS[region];
+  const modal = new ModalBuilder().setCustomId(makeId(ASSIGN.modal, region)).setTitle(`تعيين سيرفر لريجن ${r.label}`);
+  const input = new TextInputBuilder()
+    .setCustomId(ASSIGN.input)
+    .setLabel('آيدي السيرفر (أو أكثر)')
+    .setPlaceholder('123456789012345678')
+    .setStyle(TextInputStyle.Paragraph)
+    .setRequired(true);
+  modal.addComponents(new ActionRowBuilder().addComponents(input));
+  return modal;
+}
+
+/** يعيّن السيرفرات للريجن. لو السيرفر كان بالريجن الثاني ينتقل منه. */
+function assignServersToRegion(userId, rawText, region) {
+  const tokens = [...new Set(String(rawText || '').split(/[\s,،;]+/).filter(Boolean))];
+  const result = { assigned: [], moved: [], same: [], invalid: [], notInAccount: [] };
+  for (const id of tokens) {
+    if (!isValidGuildId(id)) { result.invalid.push(id); continue; }
+    const prev = stmts.getServerRegion.get(id);
+    const entry = { id, name: account.guilds.cache.get(id)?.name || null, from: prev?.region || null };
+    if (!account.guilds.cache.get(id)) result.notInAccount.push(entry);
+    if (prev && prev.region === region) { result.same.push(entry); continue; }
+    stmts.setServerRegion.run({ guild_id: id, region, set_by: userId, set_at: Date.now() });
+    (prev ? result.moved : result.assigned).push(entry);
+  }
+  result.total = regionGuildIds(region).length;
+  return result;
+}
+
+function formatAssignResult(result, region) {
+  const r = REGIONS[region];
+  if (result.assigned.length + result.moved.length + result.same.length + result.invalid.length === 0) {
+    return '❌ ما كتبت أي آيدي.';
+  }
+  const label = (e) => (e.name ? `**${e.name}**` : `\`${e.id}\``);
+  const lines = [];
+  if (result.assigned.length) lines.push(`✅ انعيّنت لريجن ${r.label}: ${result.assigned.map(label).join('، ')}`);
+  if (result.moved.length) {
+    lines.push(`🔀 انتقلت لريجن ${r.label}: ${result.moved.map((e) => `${label(e)} (من ${REGIONS[e.from]?.label || e.from})`).join('، ')}`);
+  }
+  if (result.same.length) lines.push(`ℹ️ كانت بريجن ${r.label} من قبل: ${result.same.map(label).join('، ')}`);
+  if (result.invalid.length) lines.push(`❌ آيدي غلط: ${result.invalid.map((x) => `\`${x}\``).join('، ')}`);
+  if (result.notInAccount.length) {
+    lines.push(`⚠️ الحساب الشخصي مو موجود بهذي السيرفرات (ما تطلع باللوحة إلا إذا الحساب داخلها): ${result.notInAccount.map(label).join('، ')}`);
+  }
+  lines.push(`📊 سيرفرات ريجن ${r.label}: **${result.total}**`);
+  return lines.join('\n');
 }
 
 function addRegionServers(client, userId, rawText, kind = 'voice') {
@@ -217,8 +333,9 @@ function buildRegionListEmbed(client, kind = 'voice') {
   return embed;
 }
 
-async function activatePanel(client, guild, channel, kind = 'voice') {
-  const k = KINDS[kind];
+async function activatePanel(client, guild, channel, kind = 'voice_gulf') {
+  const k = PANEL_KINDS[kind];
+  if (!k) return { ok: false, message: '❌ نوع لوحة غير معروف.' };
   if (!channel || typeof channel.send !== 'function') {
     return { ok: false, message: '❌ لازم تختار روم نصي.' };
   }
@@ -241,25 +358,30 @@ async function activatePanel(client, guild, channel, kind = 'voice') {
     return { ok: false, message: `❌ ما قدرت أنزل اللوحة: ${err.message}` };
   }
 
-  const previous = stmts.getGuildConfig.get(guild.id);
-  const oldChannelId = previous?.[k.panelFields.channel];
-  const oldMessageId = previous?.[k.panelFields.message];
-  if (oldChannelId && oldMessageId) {
+  // نحذف اللوحة القديمة من نفس النوع (نفس الريجن) إذا موجودة
+  const previous = stmts.getRegionPanel.get(guild.id, kind);
+  if (previous?.channel_id && previous?.message_id) {
     try {
-      const oldChannel = await client.channels.fetch(oldChannelId);
-      const oldMessage = await oldChannel.messages.fetch(oldMessageId);
+      const oldChannel = await client.channels.fetch(previous.channel_id);
+      const oldMessage = await oldChannel.messages.fetch(previous.message_id);
       if (oldMessage.id !== message.id) await oldMessage.delete();
     } catch (_) {}
   }
 
-  k.savePanel(guild.id, channel.id, message.id);
-  return { ok: true, message: `✅ نزلت لوحة ${k.regionName} بـ <#${channel.id}>.` };
+  stmts.saveRegionPanel.run({ guild_id: guild.id, kind, channel_id: channel.id, message_id: message.id });
+
+  let text = `✅ نزلت ${k.regionName} بـ <#${channel.id}>.`;
+  if (regionGuildIds(k.region).length === 0) {
+    text += `\n⚠️ ماكو سيرفرات معيّنة لريجن ${REGIONS[k.region].label} بعد — استخدم زر **🌍 تعيين ريجن سيرفرات**.`;
+  }
+  return { ok: true, message: text };
 }
 
 module.exports = {
-  KINDS, BASE, ADD_INPUT_ID,
+  KINDS, PANEL_KINDS, BASE, ASSIGN, ADD_INPUT_ID,
   makeId, parseId,
   buildRegionMenu, buildPanelChooser, buildChannelRow,
+  buildAssignPicker, buildAssignModal, assignServersToRegion, formatAssignResult,
   addRegionServers, formatAddResult,
   buildRemoveSelect, removeRegionServers,
   buildRegionListEmbed, activatePanel,
