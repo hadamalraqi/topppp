@@ -6,6 +6,7 @@ const { buildTopServersEmbed, buildEmptyRegionEmbed, buildLegendLine } = require
 const { nextRefreshUnix } = require('./refreshClock');
 const { REGIONS, regionGuildIds } = require('./regions');
 const { buildPanelComponents } = require('./regionPanelUi');
+const { E } = require('./theme');
 
 const EMPTY_PEAKS = { peak_before: 0, peak_bots: 0, peak_idle: 0, peak_real: 0 };
 
@@ -13,7 +14,7 @@ const EMPTY_PEAKS = { peak_before: 0, peak_bots: 0, peak_idle: 0, peak_real: 0 }
  * opts.panel = true  → الرسالة الي تنزل باللوحة الدائمة: تكتب "⏳ التحديث القادم: بعد X ثانية"
  *                      وتحط أزرار اللوحة (components). بدونها (أزرار/سلاش) تكتب "آخر تحديث" وبدون أزرار.
  */
-const nextUpdateLine = () => `⏳ **التحديث القادم:** <t:${nextRefreshUnix()}:R>`;
+const nextUpdateLine = () => `${E('hourglass')} **التحديث القادم:** <t:${nextRefreshUnix()}:R>`;
 const lastUpdateLine = (month, icon = '📅') => `-# ${icon} ${month} • آخر تحديث <t:${Math.floor(Date.now() / 1000)}:R>`;
 
 // ═══════════════ ريجن الفويس ═══════════════
@@ -72,7 +73,7 @@ async function buildRegionBoardPayload(client, opts = {}) {
   const month = currentMonth();
   const region = opts.region && REGIONS[opts.region] ? opts.region : null;
   // لوحات الريجنات: سطر عنوان يفرّق (🎙️ فويس • خليجي/عراقي) فوق سطر التحديث
-  const header = region ? `**🎙️ فويس • ${REGIONS[region].emoji} ريجن ${REGIONS[region].label}**\n` : '';
+  const header = region ? `**${E('voice')} فويس • ${REGIONS[region].emoji} ريجن ${REGIONS[region].label}**\n` : '';
   const withPanel = (payload) => payload; // بدون أزرار — اللوحة صورة + سطر التحديث فقط
 
   if (region && regionGuildIds(region).length === 0) {

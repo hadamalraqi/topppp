@@ -1,9 +1,11 @@
 const { stmts } = require('../database');
+const { E, icon } = require('./theme');
 
 /** الريجنات المتاحة. المفتاح هو القيمة المخزنة بالداتابيس. */
 const REGIONS = {
-  gulf: { key: 'gulf', label: 'خليجي', emoji: '🌴' },
-  iraq: { key: 'iraq', label: 'عراقي', emoji: '🇮🇶' },
+  // emoji = للنصوص، icon = للأزرار وخيارات القوائم
+  gulf: { key: 'gulf', label: 'خليجي', emoji: E('gulf'), icon: icon('gulf') },
+  iraq: { key: 'iraq', label: 'عراقي', emoji: E('iraq'), icon: icon('iraq') },
 };
 
 const isRegion = (r) => Boolean(REGIONS[r]);

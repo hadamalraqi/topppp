@@ -6,10 +6,11 @@ const { nextRefreshUnix } = require('./refreshClock');
 const { buildEmptyRegionEmbed } = require('./embeds');
 const { REGIONS, regionGuildIds } = require('./regions');
 const { buildPanelComponents } = require('./regionPanelUi');
+const { E } = require('./theme');
 
 const EMPTY_TEXT = { messages_month: 0, messages_today: 0, messages_week: 0, unique_talkers: 0 };
 
-const nextUpdateLine = () => `⏳ **التحديث القادم:** <t:${nextRefreshUnix()}:R>`;
+const nextUpdateLine = () => `${E('hourglass')} **التحديث القادم:** <t:${nextRefreshUnix()}:R>`;
 const lastUpdateLine = (month, icon = '📅') => `-# ${icon} ${month} • آخر تحديث <t:${Math.floor(Date.now() / 1000)}:R>`;
 
 function collectTextEntries(client, limit = LAYOUT_ROWS.length, region = null) {
@@ -56,7 +57,7 @@ async function buildTextRegionBoardPayload(client, opts = {}) {
   const month = currentMonth();
   const region = opts.region && REGIONS[opts.region] ? opts.region : null;
   // لوحات الريجنات: سطر عنوان يفرّق (💬 كتابي • خليجي/عراقي) فوق سطر التحديث
-  const header = region ? `**💬 كتابي • ${REGIONS[region].emoji} ريجن ${REGIONS[region].label}**\n` : '';
+  const header = region ? `**${E('text')} كتابي • ${REGIONS[region].emoji} ريجن ${REGIONS[region].label}**\n` : '';
 
   // ما نرجع رسالة فاضية أبدًا: ديسكورد يرفضها بـ "Cannot send an empty message"
   if (client.guilds.cache.size === 0) {

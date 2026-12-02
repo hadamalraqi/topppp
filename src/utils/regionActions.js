@@ -18,6 +18,7 @@ const { buildRegionBoardPayload } = require('./regionBoard');
 const { buildTextRegionBoardPayload } = require('./textRegionBoard');
 const { account } = require('../account');
 const { REGIONS, regionGuildIds } = require('./regions');
+const { E, icon, LABELS } = require('./theme');
 
 const KINDS = {
   voice: {
@@ -75,8 +76,8 @@ const BASE_IDS = new Set(Object.values(BASE));
 
 // ═══════════ لوحات الريجنات: فويس/كتابي × خليجي/عراقي = 4 لوحات ═══════════
 const PANEL_TYPES = {
-  voice: { label: 'الفويس', emoji: '🎙️', build: buildRegionBoardPayload },
-  text: { label: 'الكتابي', emoji: '💬', build: buildTextRegionBoardPayload },
+  voice: { label: 'الفويس', emoji: E('voice'), build: buildRegionBoardPayload },
+  text: { label: 'الكتابي', emoji: E('text'), build: buildTextRegionBoardPayload },
 };
 const PANEL_KINDS = {};
 for (const [type, t] of Object.entries(PANEL_TYPES)) {
@@ -117,7 +118,7 @@ function buildChannelRow(kind = 'voice_gulf', placeholderOverride = null) {
   return new ActionRowBuilder().addComponents(
     new ChannelSelectMenuBuilder()
       .setCustomId(makeId(BASE.channelSelect, kind))
-      .setPlaceholder(placeholderOverride || `${k.emoji} اختر روم لوحة ${k.label}`)
+      .setPlaceholder(placeholderOverride || `اختر روم لوحة ${k.label}`)
       .setChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
       .setMinValues(1)
       .setMaxValues(1)
@@ -168,17 +169,18 @@ function buildPanelChooser() {
       [
         `اختر روم كل لوحة — كل لوحة تنزل بالروم الي تحدده وتتحدث كل **${sec}** ثانية.`,
         '',
-        `${g.emoji} **ريجن ${g.label}:** 🎙️ فويس • 💬 كتابي`,
-        `${i.emoji} **ريجن ${i.label}:** 🎙️ فويس • 💬 كتابي`,
+        `${g.emoji} **ريجن ${g.label}:** ${E('voice')} فويس • ${E('text')} كتابي`,
+        `${i.emoji} **ريجن ${i.label}:** ${E('voice')} فويس • ${E('text')} كتابي`,
         '',
-        '🌍 **تعيين ريجن سيرفرات:** حط آيدي سيرفر واختار خليجي أو عراقي، وينتقل للوحات ذاك الريجن.',
-        '🔄 **تحديث لوحات:** يحدّث كل اللوحات الحالية فورًا بدون ما تنزلها من جديد.',
+        `${E('globe')} **${LABELS.assignRegion}:**` + ' حط آيدي سيرفر واختار خليجي أو عراقي، وينتقل للوحات ذاك الريجن.',
+        `${E('refresh')} **${LABELS.refreshPanels}:** يحدّث كل اللوحات الحالية فورًا بدون ما تنزلها من جديد.`,
       ].join('\n')
     );
   const label = (kind) => {
     const k = PANEL_KINDS[kind];
     const r = REGIONS[k.region];
-    return `${k.emoji} لوحة ${k.label} — ${r.emoji} ${r.label}`;
+    // الـ placeholder نص عادي فقط (ديسكورد ما يعرض إيموجي مخصص بداخله)
+    return `لوحة ${k.label} — ${r.label}`;
   };
   return {
     embeds: [embed],
@@ -188,8 +190,8 @@ function buildPanelChooser() {
       buildChannelRow('voice_iraq', label('voice_iraq')),
       buildChannelRow('text_iraq', label('text_iraq')),
       new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(ASSIGN.startBtn).setLabel('تعيين ريجن سيرفرات').setEmoji('🌍').setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId(REFRESH_BTN).setLabel('تحديث لوحات').setEmoji('🔄').setStyle(ButtonStyle.Success)
+        new ButtonBuilder().setCustomId(ASSIGN.startBtn).setLabel(LABELS.assignRegion).setEmoji(icon('globe')).setStyle(ButtonStyle.Primary),
+        new ButtonBuilder().setCustomId(REFRESH_BTN).setLabel(LABELS.refreshPanels).setEmoji(icon('refresh')).setStyle(ButtonStyle.Success)
       ),
     ],
   };
@@ -202,11 +204,11 @@ function buildAssignPicker() {
   const g = REGIONS.gulf;
   const i = REGIONS.iraq;
   return {
-    content: '🌍 **تعيين ريجن سيرفرات** — اختر الريجن، بعدها تكتب آيدي السيرفر:',
+    content: `${E('globe')} **${LABELS.assignRegion}** — اختر الريجن، بعدها تكتب آيدي السيرفر:`,
     components: [
       new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(makeId(ASSIGN.pickBtn, 'gulf')).setLabel(`ريجن ${g.label}`).setEmoji(g.emoji).setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId(makeId(ASSIGN.pickBtn, 'iraq')).setLabel(`ريجن ${i.label}`).setEmoji(i.emoji).setStyle(ButtonStyle.Success)
+        new ButtonBuilder().setCustomId(makeId(ASSIGN.pickBtn, 'gulf')).setLabel(`ريجن ${g.label}`).setEmoji(g.icon).setStyle(ButtonStyle.Success),
+        new ButtonBuilder().setCustomId(makeId(ASSIGN.pickBtn, 'iraq')).setLabel(`ريجن ${i.label}`).setEmoji(i.icon).setStyle(ButtonStyle.Success)
       ),
     ],
   };

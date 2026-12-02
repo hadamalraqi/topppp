@@ -13,6 +13,7 @@ const { db, stmts, currentMonth } = require('../database');
 const { REGIONS, isRegion, regionGuildIds } = require('./regions');
 const { parseUserId } = require('./blockActions');
 const { account } = require('../account');
+const { E, icon, LABELS } = require('./theme');
 
 const ID = {
   select: 'rb_select',
@@ -46,9 +47,10 @@ function buildPanelComponents(type, region, entries) {
   if (entries.length > 0) {
     const select = new StringSelectMenuBuilder()
       .setCustomId(makeId(ID.select, kind))
-      .setPlaceholder('⭐ اختر سيرفر لعرض التفاصيل')
+      .setPlaceholder(LABELS.serverSelect)
       .addOptions(entries.slice(0, 25).map((e, i) => ({
         label: `${i + 1}. ${e.name}`.slice(0, 100),
+        emoji: icon(i === 0 ? 'crown' : 'star'),
         description: (type === 'voice' ? `متفاعلين: ${nf(e.real)}` : `رسائل الشهر: ${nf(e.month)}`).slice(0, 100),
         value: e.id,
       })));
@@ -56,9 +58,9 @@ function buildPanelComponents(type, region, entries) {
   }
 
   rows.push(new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId(makeId(ID.search, kind)).setLabel('بحث عن عضو').setEmoji('🔎').setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId(makeId(ID.month, kind)).setLabel(`توب ${monthName()}`).setEmoji('🏅').setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId(makeId(ID.members, kind)).setLabel('توب الأعضاء').setEmoji('⭐').setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId(makeId(ID.search, kind)).setLabel(LABELS.searchMember).setEmoji(icon('search')).setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId(makeId(ID.month, kind)).setLabel(LABELS.monthTop(monthName())).setEmoji(icon('trophy')).setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId(makeId(ID.members, kind)).setLabel(LABELS.serverTop).setEmoji(icon('star')).setStyle(ButtonStyle.Secondary)
   ));
   return rows;
 }
@@ -123,14 +125,14 @@ async function handleRegionPanelInteraction(interaction) {
     }
     const month = currentMonth();
     const rows = topMembersInGuild(type, guildId, 10);
-    const embed = baseEmbed(`${type === 'voice' ? '🎙️' : '💬'} أعلى 10 تفاعل ${typeLabel} — ${gName(guildId)}`);
+    const embed = baseEmbed(`${E(type)} أعلى 10 تفاعل ${typeLabel} — ${gName(guildId)}`);
     embed.setDescription(rows.length ? lines(type, rows) : 'ماكو بيانات كافية لهذا الشهر لحد الآن.');
     if (type === 'voice') {
       const total = stmts.getGuildStats.get(guildId, month)?.person_minutes || 0;
-      embed.addFields({ name: '👥 مجموع الفويس الكامل بالسيرفر', value: `**${hours(total)}** ${tail} هذا الشهر`, inline: false });
+      embed.addFields({ name: 'مجموع الفويس الكامل بالسيرفر', value: `**${hours(total)}** ${tail} هذا الشهر`, inline: false });
     } else {
       const total = stmts.getTextStats.get(guildId, month)?.messages_month || 0;
-      embed.addFields({ name: '👥 مجموع الرسائل الكامل بالسيرفر', value: `**${nf(total)}** ${tail} هذا الشهر`, inline: false });
+      embed.addFields({ name: 'مجموع الرسائل الكامل بالسيرفر', value: `**${nf(total)}** ${tail} هذا الشهر`, inline: false });
     }
     await interaction.reply({ embeds: [embed], ephemeral: true, allowedMentions: { parse: [] } });
     return true;
@@ -153,7 +155,7 @@ async function handleRegionPanelInteraction(interaction) {
     }
     const rows = memberRows(type, region, userId);
     const total = rows.reduce((a, x) => a + x.value, 0);
-    const embed = baseEmbed(`🔎 ${userId} — ${typeLabel} (${r.emoji} ${r.label})`);
+    const embed = baseEmbed(`${E('search')} ${userId} — ${typeLabel} (${r.emoji} ${r.label})`);
     embed.setDescription(
       rows.length
         ? `<@${userId}> — المجموع: ${fmtValue(type, total)}\n\n` +
@@ -167,7 +169,7 @@ async function handleRegionPanelInteraction(interaction) {
   // ── 🏅 توب الشهر: أعلى 10 بالريجن كله ──
   if (interaction.isButton() && base === ID.month) {
     const rows = topMembersInRegion(type, region, 10);
-    const embed = baseEmbed(`🏅 توب ${monthName()} — ${typeLabel} ${r.emoji} ريجن ${r.label}`);
+    const embed = baseEmbed(`${E('trophy')} ${LABELS.monthTop(monthName())} — ${typeLabel} ${r.emoji} ريجن ${r.label}`);
     embed.setDescription(rows.length ? lines(type, rows) : 'ماكو بيانات كافية لهذا الشهر لحد الآن.');
     await interaction.reply({ embeds: [embed], ephemeral: true, allowedMentions: { parse: [] } });
     return true;
@@ -177,7 +179,7 @@ async function handleRegionPanelInteraction(interaction) {
   if (interaction.isButton() && base === ID.members) {
     const gid = interaction.guildId;
     const rows = gid ? topMembersInGuild(type, gid, 10) : [];
-    const embed = baseEmbed(`⭐ توب الأعضاء ${typeLabel} — ${interaction.guild?.name || ''}`);
+    const embed = baseEmbed(`${E('star')} ${LABELS.serverTop} ${typeLabel} — ${interaction.guild?.name || ''}`);
     embed.setDescription(rows.length ? lines(type, rows) : 'ماكو بيانات كافية لهذا السيرفر لهذا الشهر.');
     await interaction.reply({ embeds: [embed], ephemeral: true, allowedMentions: { parse: [] } });
     return true;

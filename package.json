@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node src/index.js",
     "deploy": "node src/deploy-commands.js",
-    "preview": "node scripts/preview.js"
+    "preview": "node scripts/preview.js",
+    "emojis": "node scripts/upload-emojis.js"
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.0.9",
