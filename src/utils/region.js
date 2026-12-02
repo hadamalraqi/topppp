@@ -1,5 +1,6 @@
 const { PermissionFlagsBits } = require('discord.js');
 const config = require('../config');
+const { E } = require('./theme');
 
 /** آيدي سيرفر ديسكورد صالح = أرقام فقط (17 إلى 20 رقم) */
 function isValidGuildId(value) {
@@ -28,6 +29,6 @@ function canManageRegion(interaction) {
   return hasRegionAccess(interaction.user.id, interaction.memberPermissions);
 }
 
-const NO_PERMISSION_TEXT = '❌ ما عندك صلاحية تستخدم هذا الأمر.';
+const NO_PERMISSION_TEXT = `${E('err')} ما عندك صلاحية تستخدم هذا الأمر.`;
 
 module.exports = { isValidGuildId, inviteUrl, hasRegionAccess, canManageRegion, NO_PERMISSION_TEXT };

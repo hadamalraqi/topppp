@@ -4,6 +4,7 @@ const R = require('../utils/regionActions');
 const { stmts } = require('../database');
 const { applyBlock, parseUserId, buildBlockedSelect } = require('../utils/blockActions');
 const { setSpamLogChannelId } = require('../utils/botSettings');
+const { E } = require('../utils/theme');
 
 const COMMANDS = {
   add: { action: 'add', kind: 'voice' },
@@ -44,7 +45,7 @@ module.exports = {
       // ── listblock (أو unblock بدون آيدي): قائمة منسدلة بالمحجوبين ──
       if (spec.action === 'listblock' || (spec.action === 'unblock' && args.length === 0)) {
         const built = await buildBlockedSelect(message.client);
-        if (!built) { await reply({ content: 'ℹ️ ماكو أحد محجوب.' }); return; }
+        if (!built) { await reply({ content: `${E('info')} ماكو أحد محجوب.` }); return; }
         await reply(built);
         return;
       }
@@ -53,15 +54,15 @@ module.exports = {
       if (spec.action === 'block' || spec.action === 'unblock') {
         const id = parseUserId(args[0]);
         if (!id) {
-          await reply({ content: '❌ اكتب آيدي صحيح: `' + prefix + spec.action + ' 123456789012345678`' });
+          await reply({ content: `${E('err')} اكتب آيدي صحيح: \`` + prefix + spec.action + ' 123456789012345678`' });
           return;
         }
         if (spec.action === 'block') {
           const added = applyBlock(id, message.author.id);
-          await reply({ content: added ? `🚫 تم حجب <@${id}>.` : `ℹ️ <@${id}> محجوب من قبل.` });
+          await reply({ content: added ? `${E('block')} تم حجب <@${id}>.` : `${E('info')} <@${id}> محجوب من قبل.` });
         } else {
           const r = stmts.removeBlockedUser.run(id);
-          await reply({ content: r.changes > 0 ? `✅ تم إلغاء حجب <@${id}>.` : `ℹ️ <@${id}> مو محجوب.` });
+          await reply({ content: r.changes > 0 ? `${E('ok')} تم إلغاء حجب <@${id}>.` : `${E('info')} <@${id}> مو محجوب.` });
         }
         return;
       }
@@ -69,7 +70,7 @@ module.exports = {
       // ── log: يحدد هذا الروم كلوق تنبيهات السبام (الكتابي) ──
       if (spec.action === 'setlog') {
         setSpamLogChannelId(message.channel.id);
-        await reply({ content: `📝 صار روم <#${message.channel.id}> هو لوق السبام. أي عضو يسوي سبام بأي سيرفر، التنبيه يجي هنا.` });
+        await reply({ content: `${E('note')} صار روم <#${message.channel.id}> هو لوق السبام. أي عضو يسوي سبام بأي سيرفر، التنبيه يجي هنا.` });
         return;
       }
 
@@ -96,12 +97,12 @@ module.exports = {
         if (args.length > 0) {
           const ids = args.join(' ').split(/[\s,،;]+/).filter(Boolean);
           const { removed, total } = R.removeRegionServers(ids, kind);
-          await reply({ content: removed > 0 ? `🗑️ تمت إزالة **${removed}** سيرفر. (المتبقي: **${total}**)` : `ℹ️ ما لقيت.` });
+          await reply({ content: removed > 0 ? `${E('trash')} تمت إزالة **${removed}** سيرفر. (المتبقي: **${total}**)` : `${E('info')} ما لقيت.` });
           return;
         }
         const built = R.buildRemoveSelect(client, kind);
-        if (!built) { await reply({ content: `ℹ️ فاضي.` }); return; }
-        await reply({ content: `➖ اختر السيرفر:`, components: [built.select] });
+        if (!built) { await reply({ content: `${E('info')} فاضي.` }); return; }
+        await reply({ content: `${E('minus')} اختر السيرفر:`, components: [built.select] });
         return;
       }
       if (action === 'list') {

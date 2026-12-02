@@ -12,6 +12,7 @@ const { isRegion } = require('../utils/regions');
 const { refreshAllPanels } = require('./ready');
 const { handleRegionPanelInteraction } = require('../utils/regionPanelUi');
 const { BLOCK_SELECT_ID } = require('../utils/blockActions');
+const { E } = require('../utils/theme');
 
 module.exports = {
   name: 'interactionCreate',
@@ -36,9 +37,9 @@ module.exports = {
         await interaction.deferReply({ ephemeral: true });
         const r = await refreshAllPanels(interaction.client);
         let text;
-        if (r.busy) text = '⏳ فيه تحديث شغال حاليًا، جرّب بعد ثواني.';
-        else if (r.updated + r.failed === 0) text = 'ℹ️ ماكو لوحات مفعّلة لحد الآن. فعّلها من القوائم بنفس الرسالة.';
-        else text = `✅ تم تحديث **${r.updated}** لوحة` + (r.failed ? `\n⚠️ تعذر تحديث **${r.failed}** (تأكد من صلاحيات البوت أو إن الرسالة موجودة).` : '.');
+        if (r.busy) text = `${E('hourglass')} فيه تحديث شغال حاليًا، جرّب بعد ثواني.`;
+        else if (r.updated + r.failed === 0) text = `${E('info')} ماكو لوحات مفعّلة لحد الآن. فعّلها من القوائم بنفس الرسالة.`;
+        else text = `${E('ok')} تم تحديث **${r.updated}** لوحة` + (r.failed ? `\n${E('warn')} تعذر تحديث **${r.failed}** (تأكد من صلاحيات البوت أو إن الرسالة موجودة).` : '.');
         await interaction.editReply({ content: text });
         return;
       }
@@ -99,14 +100,14 @@ module.exports = {
 
         if (interaction.isButton() && base === R.BASE.removeBtn) {
           const built = R.buildRemoveSelect(interaction.client, kind);
-          if (!built) { await interaction.reply({ content: `ℹ️ فاضي.`, ephemeral: true }); return; }
-          await interaction.reply({ content: `➖ اختر:`, components: [built.select], ephemeral: true });
+          if (!built) { await interaction.reply({ content: `${E('info')} فاضي.`, ephemeral: true }); return; }
+          await interaction.reply({ content: `${E('minus')} اختر:`, components: [built.select], ephemeral: true });
           return;
         }
 
         if (interaction.isStringSelectMenu() && base === R.BASE.removeSelect) {
           const { removed, total } = R.removeRegionServers(interaction.values, kind);
-          await interaction.update({ content: `🗑️ تمت إزالة **${removed}**. (المتبقي: **${total}**)`, components: [] });
+          await interaction.update({ content: `${E('trash')} تمت إزالة **${removed}**. (المتبقي: **${total}**)`, components: [] });
           return;
         }
 
@@ -134,7 +135,7 @@ module.exports = {
         const id = interaction.values[0];
         const r = stmts.removeBlockedUser.run(id);
         await interaction.update({
-          content: r.changes > 0 ? `✅ تم إلغاء حجب <@${id}>.` : `ℹ️ <@${id}> مو محجوب أصلًا.`,
+          content: r.changes > 0 ? `${E('ok')} تم إلغاء حجب <@${id}>.` : `${E('info')} <@${id}> مو محجوب أصلًا.`,
           components: [],
           allowedMentions: { parse: [] },
         });
@@ -170,13 +171,13 @@ module.exports = {
         const row = stmts.getMember.get(interaction.guild.id, userId, month);
         const minutes = row ? row.minutes : 0;
         const hours = (minutes / 60).toFixed(1);
-        await interaction.reply({ content: `📊 <@${userId}> عنده **${hours}** ساعة تفاعل هذا الشهر.`, ephemeral: true });
+        await interaction.reply({ content: `${E('stats')} <@${userId}> عنده **${hours}** ساعة تفاعل هذا الشهر.`, ephemeral: true });
         return;
       }
     } catch (err) {
       console.error('خطأ بمعالجة التفاعل:', err);
       if (interaction.isRepliable()) {
-        const msg = { content: '⚠️ صار خطأ غير متوقع.' };
+        const msg = { content: `${E('warn')} صار خطأ غير متوقع.` };
         if (interaction.deferred || interaction.replied) await interaction.editReply(msg).catch(() => {});
         else await interaction.reply({ ...msg, ephemeral: true }).catch(() => {});
       }

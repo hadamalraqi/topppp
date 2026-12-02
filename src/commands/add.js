@@ -2,6 +2,7 @@ const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 const { stmts } = require('../database');
 const { isValidGuildId, canManageRegion, NO_PERMISSION_TEXT } = require('../utils/region');
 const { account } = require('../account');
+const { E } = require('../utils/theme');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -26,7 +27,7 @@ module.exports = {
 
     if (!isValidGuildId(guildId)) {
       await interaction.reply({
-        content: '❌ الآيدي غلط. لازم يكون أرقام فقط (17 إلى 20 رقم).\nمن ديسكورد: يمين على أيقونة السيرفر ← **Copy Server ID** (لازم وضع المطور مفعّل).',
+        content: `${E('err')} الآيدي غلط. لازم يكون أرقام فقط (17 إلى 20 رقم).\nمن ديسكورد: يمين على أيقونة السيرفر ← **Copy Server ID** (لازم وضع المطور مفعّل).`,
         ephemeral: true,
       });
       return;
@@ -38,20 +39,20 @@ module.exports = {
 
     if (result.changes === 0) {
       const name = guild ? `**${guild.name}**` : `\`${guildId}\``;
-      await interaction.reply({ content: `ℹ️ ${name} موجود بالريجن من قبل. (المجموع: **${total}** سيرفر)`, ephemeral: true });
+      await interaction.reply({ content: `${E('info')} ${name} موجود بالريجن من قبل. (المجموع: **${total}** سيرفر)`, ephemeral: true });
       return;
     }
 
     if (guild) {
       await interaction.reply({
-        content: `✅ تمت إضافة **${guild.name}** للريجن. (المجموع: **${total}** سيرفر)`,
+        content: `${E('ok')} تمت إضافة **${guild.name}** للريجن. (المجموع: **${total}** سيرفر)`,
         ephemeral: true,
       });
     } else {
       await interaction.reply({
         content:
-          `✅ انضاف الآيدي \`${guildId}\` للريجن. (المجموع: **${total}** سيرفر)\n` +
-          `⚠️ بس الحساب الشخصي **مو موجود** بهذا السيرفر — الفويس ما ينحسب إلا إذا الحساب نفسه داخل السيرفر.`,
+          `${E('ok')} انضاف الآيدي \`${guildId}\` للريجن. (المجموع: **${total}** سيرفر)\n` +
+          `${E('warn')} بس الحساب الشخصي **مو موجود** بهذا السيرفر — الفويس ما ينحسب إلا إذا الحساب نفسه داخل السيرفر.`,
         ephemeral: true,
       });
     }

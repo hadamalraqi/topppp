@@ -25,7 +25,7 @@ const ID = {
 };
 const RB_BASES = new Set([ID.select, ID.search, ID.month, ID.members, ID.searchModal]);
 
-const RANK = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
+const RANK = Array.from({ length: 10 }, (_, i) => E(`r${i + 1}`));
 const MONTHS_AR = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
 const monthName = () => MONTHS_AR[Number(currentMonth().split('-')[1]) - 1] || currentMonth();
 const nf = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
@@ -120,7 +120,7 @@ async function handleRegionPanelInteraction(interaction) {
   if (interaction.isStringSelectMenu() && base === ID.select) {
     const guildId = interaction.values[0];
     if (stmts.getServerRegion.get(guildId)?.region !== region) {
-      await interaction.reply({ content: `❌ هذا السيرفر مو من ريجن ${r.label}.`, ephemeral: true });
+      await interaction.reply({ content: `${E('err')} هذا السيرفر مو من ريجن ${r.label}.`, ephemeral: true });
       return true;
     }
     const month = currentMonth();
@@ -150,7 +150,7 @@ async function handleRegionPanelInteraction(interaction) {
   if (interaction.isModalSubmit() && base === ID.searchModal) {
     const userId = parseUserId(interaction.fields.getTextInputValue(ID.searchInput));
     if (!userId) {
-      await interaction.reply({ content: '❌ اكتب آيدي صحيح (أرقام).', ephemeral: true });
+      await interaction.reply({ content: `${E('err')} اكتب آيدي صحيح (أرقام).`, ephemeral: true });
       return true;
     }
     const rows = memberRows(type, region, userId);

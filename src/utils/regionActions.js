@@ -23,7 +23,7 @@ const { E, icon, LABELS } = require('./theme');
 const KINDS = {
   voice: {
     label: 'الفويس',
-    emoji: '🎙️',
+    emoji: `${E('voice')}`,
     regionName: 'ريجن الفويس',
     addStmt: stmts.addRegionServer,
     removeStmt: stmts.removeRegionServer,
@@ -43,7 +43,7 @@ const KINDS = {
   },
   text: {
     label: 'الكتابي',
-    emoji: '💬',
+    emoji: `${E('text')}`,
     regionName: 'ريجن الكتابي',
     addStmt: stmts.addRegionServer,
     removeStmt: stmts.removeRegionServer,
@@ -128,9 +128,9 @@ function buildChannelRow(kind = 'voice_gulf', placeholderOverride = null) {
 function buildButtonsRow(kind) {
   const k = KINDS[kind];
   return new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId(makeId(BASE.addBtn, kind)).setLabel(`إضافة (${k.label})`).setEmoji('➕').setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId(makeId(BASE.removeBtn, kind)).setLabel(`إزالة (${k.label})`).setEmoji('➖').setStyle(ButtonStyle.Danger),
-    new ButtonBuilder().setCustomId(makeId(BASE.listBtn, kind)).setLabel(`عرض (${k.label})`).setEmoji('📋').setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId(makeId(BASE.addBtn, kind)).setLabel(`إضافة (${k.label})`).setEmoji(icon('plus')).setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId(makeId(BASE.removeBtn, kind)).setLabel(`إزالة (${k.label})`).setEmoji(icon('minus')).setStyle(ButtonStyle.Danger),
+    new ButtonBuilder().setCustomId(makeId(BASE.listBtn, kind)).setLabel(`عرض (${k.label})`).setEmoji(icon('list')).setStyle(ButtonStyle.Secondary)
   );
 }
 
@@ -138,15 +138,15 @@ function buildRegionMenu(kind = 'voice') {
   const k = KINDS[kind];
   const embed = new EmbedBuilder()
     .setColor(config.colors.embed)
-    .setTitle(`⚙️ إدارة ${k.regionName}`)
+    .setTitle(`${E('settings')} إدارة ${k.regionName}`)
     .setDescription(
       [
         `${k.emoji} **ريجن ${k.label}**`,
         '',
-        '➕ **إضافة** — حط آيدي سيرفر',
-        '➖ **إزالة** — اختار من المضافين',
-        '📋 **عرض** — السيرفرات المضافة',
-        `📌 لوحات الريجنات (خليجي/عراقي) تفعّلها من \`/panel\``,
+        `${E('plus')} **إضافة** — حط آيدي سيرفر`,
+        `${E('minus')} **إزالة** — اختار من المضافين`,
+        `${E('list')} **عرض** — السيرفرات المضافة`,
+        `${E('pin')} لوحات الريجنات (خليجي/عراقي) تفعّلها من \`/panel\``,
       ].join('\n')
     );
   return {
@@ -164,7 +164,7 @@ function buildPanelChooser() {
   const i = REGIONS.iraq;
   const embed = new EmbedBuilder()
     .setColor(config.colors.embed)
-    .setTitle('📌 تفعيل اللوحات')
+    .setTitle(`${E('pin')} تفعيل اللوحات`)
     .setDescription(
       [
         `اختر روم كل لوحة — كل لوحة تنزل بالروم الي تحدده وتتحدث كل **${sec}** ثانية.`,
@@ -248,20 +248,20 @@ function assignServersToRegion(userId, rawText, region) {
 function formatAssignResult(result, region) {
   const r = REGIONS[region];
   if (result.assigned.length + result.moved.length + result.same.length + result.invalid.length === 0) {
-    return '❌ ما كتبت أي آيدي.';
+    return `${E('err')} ما كتبت أي آيدي.`;
   }
   const label = (e) => (e.name ? `**${e.name}**` : `\`${e.id}\``);
   const lines = [];
-  if (result.assigned.length) lines.push(`✅ انعيّنت لريجن ${r.label}: ${result.assigned.map(label).join('، ')}`);
+  if (result.assigned.length) lines.push(`${E('ok')} انعيّنت لريجن ${r.label}: ${result.assigned.map(label).join('، ')}`);
   if (result.moved.length) {
-    lines.push(`🔀 انتقلت لريجن ${r.label}: ${result.moved.map((e) => `${label(e)} (من ${REGIONS[e.from]?.label || e.from})`).join('، ')}`);
+    lines.push(`${E('move')} انتقلت لريجن ${r.label}: ${result.moved.map((e) => `${label(e)} (من ${REGIONS[e.from]?.label || e.from})`).join('، ')}`);
   }
-  if (result.same.length) lines.push(`ℹ️ كانت بريجن ${r.label} من قبل: ${result.same.map(label).join('، ')}`);
-  if (result.invalid.length) lines.push(`❌ آيدي غلط: ${result.invalid.map((x) => `\`${x}\``).join('، ')}`);
+  if (result.same.length) lines.push(`${E('info')} كانت بريجن ${r.label} من قبل: ${result.same.map(label).join('، ')}`);
+  if (result.invalid.length) lines.push(`${E('err')} آيدي غلط: ${result.invalid.map((x) => `\`${x}\``).join('، ')}`);
   if (result.notInAccount.length) {
-    lines.push(`⚠️ الحساب الشخصي مو موجود بهذي السيرفرات (ما تطلع باللوحة إلا إذا الحساب داخلها): ${result.notInAccount.map(label).join('، ')}`);
+    lines.push(`${E('warn')} الحساب الشخصي مو موجود بهذي السيرفرات (ما تطلع باللوحة إلا إذا الحساب داخلها): ${result.notInAccount.map(label).join('، ')}`);
   }
-  lines.push(`📊 سيرفرات ريجن ${r.label}: **${result.total}**`);
+  lines.push(`${E('stats')} سيرفرات ريجن ${r.label}: **${result.total}**`);
   return lines.join('\n');
 }
 
@@ -281,14 +281,14 @@ function addRegionServers(client, userId, rawText, kind = 'voice') {
 }
 
 function formatAddResult(result, kind = 'voice') {
-  if (result.added.length + result.existing.length + result.invalid.length === 0) return '❌ ما كتبت أي آيدي.';
+  if (result.added.length + result.existing.length + result.invalid.length === 0) return `${E('err')} ما كتبت أي آيدي.`;
   const k = KINDS[kind];
   const label = (e) => (e.name ? `**${e.name}**` : `\`${e.id}\``);
   const lines = [];
-  if (result.added.length) lines.push(`✅ تمت إضافة لـ${k.regionName}: ${result.added.map(label).join('، ')}`);
-  if (result.existing.length) lines.push(`ℹ️ موجودة من قبل: ${result.existing.map(label).join('، ')}`);
-  if (result.invalid.length) lines.push(`❌ آيدي غلط: ${result.invalid.map((x) => `\`${x}\``).join('، ')}`);
-  lines.push(`📊 المجموع بـ${k.regionName}: **${result.total}** سيرفر`);
+  if (result.added.length) lines.push(`${E('ok')} تمت إضافة لـ${k.regionName}: ${result.added.map(label).join('، ')}`);
+  if (result.existing.length) lines.push(`${E('info')} موجودة من قبل: ${result.existing.map(label).join('، ')}`);
+  if (result.invalid.length) lines.push(`${E('err')} آيدي غلط: ${result.invalid.map((x) => `\`${x}\``).join('، ')}`);
+  lines.push(`${E('stats')} المجموع بـ${k.regionName}: **${result.total}** سيرفر`);
   return lines.join('\n');
 }
 
@@ -330,8 +330,8 @@ function buildRegionListEmbed(client, kind = 'voice') {
   const lines = rows.slice(0, MAX).map((row, i) => {
     const guild = account.guilds.cache.get(row.guild_id);
     return guild
-      ? `**${i + 1}.** ✅ ${guild.name} — \`${row.guild_id}\``
-      : `**${i + 1}.** ⏳ \`${row.guild_id}\` — الحساب مو موجود`;
+      ? `**${i + 1}.** ${E('ok')} ${guild.name} — \`${row.guild_id}\``
+      : `**${i + 1}.** ${E('hourglass')} \`${row.guild_id}\` — الحساب مو موجود`;
   });
   if (rows.length > MAX) lines.push(`… و ${rows.length - MAX} سيرفر`);
   embed.setDescription(lines.join('\n'));
@@ -340,9 +340,9 @@ function buildRegionListEmbed(client, kind = 'voice') {
 
 async function activatePanel(client, guild, channel, kind = 'voice_gulf') {
   const k = PANEL_KINDS[kind];
-  if (!k) return { ok: false, message: '❌ نوع لوحة غير معروف.' };
+  if (!k) return { ok: false, message: `${E('err')} نوع لوحة غير معروف.` };
   if (!channel || typeof channel.send !== 'function') {
-    return { ok: false, message: '❌ لازم تختار روم نصي.' };
+    return { ok: false, message: `${E('err')} لازم تختار روم نصي.` };
   }
   const perms = channel.permissionsFor(guild.members.me);
   const needed = [
@@ -352,7 +352,7 @@ async function activatePanel(client, guild, channel, kind = 'voice_gulf') {
   ];
   const missing = needed.filter(([flag]) => !perms?.has(flag)).map(([, name]) => name);
   if (missing.length) {
-    return { ok: false, message: `❌ البوت ما عنده صلاحيات بـ <#${channel.id}>: **${missing.join('، ')}**` };
+    return { ok: false, message: `${E('err')} البوت ما عنده صلاحيات بـ <#${channel.id}>: **${missing.join('، ')}**` };
   }
 
   let message;
@@ -360,7 +360,7 @@ async function activatePanel(client, guild, channel, kind = 'voice_gulf') {
     const payload = await k.buildPayload(account, { panel: true });
     message = await channel.send(payload);
   } catch (err) {
-    return { ok: false, message: `❌ ما قدرت أنزل اللوحة: ${err.message}` };
+    return { ok: false, message: `${E('err')} ما قدرت أنزل اللوحة: ${err.message}` };
   }
 
   // نحذف اللوحة القديمة من نفس النوع (نفس الريجن) إذا موجودة
@@ -375,9 +375,9 @@ async function activatePanel(client, guild, channel, kind = 'voice_gulf') {
 
   stmts.saveRegionPanel.run({ guild_id: guild.id, kind, channel_id: channel.id, message_id: message.id });
 
-  let text = `✅ نزلت ${k.regionName} بـ <#${channel.id}>.`;
+  let text = `${E('ok')} نزلت ${k.regionName} بـ <#${channel.id}>.`;
   if (regionGuildIds(k.region).length === 0) {
-    text += `\n⚠️ ماكو سيرفرات معيّنة لريجن ${REGIONS[k.region].label} بعد — استخدم زر **🌍 تعيين ريجن سيرفرات**.`;
+    text += `\n${E('warn')} ماكو سيرفرات معيّنة لريجن ${REGIONS[k.region].label} بعد — استخدم زر **${E('globe')} تعيين ريجن سيرفرات**.`;
   }
   return { ok: true, message: text };
 }

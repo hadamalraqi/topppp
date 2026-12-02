@@ -15,7 +15,7 @@ const EMPTY_PEAKS = { peak_before: 0, peak_bots: 0, peak_idle: 0, peak_real: 0 }
  *                      وتحط أزرار اللوحة (components). بدونها (أزرار/سلاش) تكتب "آخر تحديث" وبدون أزرار.
  */
 const nextUpdateLine = () => `${E('hourglass')} **التحديث القادم:** <t:${nextRefreshUnix()}:R>`;
-const lastUpdateLine = (month, icon = '📅') => `-# ${icon} ${month} • آخر تحديث <t:${Math.floor(Date.now() / 1000)}:R>`;
+const lastUpdateLine = (month, icon = `${E('calendar')}`) => `-# ${icon} ${month} • آخر تحديث <t:${Math.floor(Date.now() / 1000)}:R>`;
 
 // ═══════════════ ريجن الفويس ═══════════════
 
@@ -112,7 +112,7 @@ function buildEmptyAssignedEmbed(region) {
   return new EmbedBuilder()
     .setColor(config.colors.embed)
     .setTitle(`${r.emoji} ماكو سيرفرات بريجن ${r.label}`)
-    .setDescription('عيّن سيرفرات لهذا الريجن من `/panel` ← **🌍 تعيين ريجن سيرفرات**.');
+    .setDescription(`عيّن سيرفرات لهذا الريجن من \`/panel\` ← **${E('globe')} تعيين ريجن سيرفرات**.`);
 }
 
 function buildFallbackPayload(client, month) {

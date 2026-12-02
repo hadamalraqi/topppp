@@ -1,6 +1,7 @@
 const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 const { canManageRegion, NO_PERMISSION_TEXT } = require('../utils/region');
 const { buildBlockedSelect } = require('../utils/blockActions');
+const { E } = require('../utils/theme');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -15,7 +16,7 @@ module.exports = {
     }
     const built = await buildBlockedSelect(interaction.client);
     if (!built) {
-      await interaction.reply({ content: 'ℹ️ ماكو أحد محجوب.', ephemeral: true });
+      await interaction.reply({ content: `${E('info')} ماكو أحد محجوب.`, ephemeral: true });
       return;
     }
     await interaction.reply({ ...built, ephemeral: true });

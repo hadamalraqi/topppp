@@ -1,7 +1,8 @@
 const { EmbedBuilder } = require('discord.js');
 const config = require('../config');
+const { E } = require('./theme');
 
-const RANK_EMOJI = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
+const RANK_EMOJI = Array.from({ length: 10 }, (_, i) => E(`r${i + 1}`));
 
 function fmt(n) {
   const num = Number(n) || 0;
@@ -12,7 +13,7 @@ function fmt(n) {
 function buildTopServersEmbed(client, rows, month) {
   const embed = new EmbedBuilder()
     .setColor(config.colors.embed)
-    .setTitle('⭐ توب السيرفرات هذا الشهر')
+    .setTitle(`${E('star')} توب السيرفرات هذا الشهر`)
     .setFooter({ text: `الشهر: ${month} • يُصفّر مع بداية كل شهر` })
     .setTimestamp();
 
@@ -30,10 +31,10 @@ function buildTopServersEmbed(client, rows, month) {
 
     return (
       `${RANK_EMOJI[i] || `#${i + 1}`} **${name}**\n` +
-      `> 🔴 قبل الفحص: **${fmt(row.before_screening_minutes / (config_minutesPerTick()))}** ` +
-      `• 🔵 بوتات: **${fmt(row.bot_minutes / config_minutesPerTick())}** ` +
-      `• 🟡 خاملين: **${fmt(row.idle_minutes / config_minutesPerTick())}**\n` +
-      `> 🟢 متفاعلين حقيقيين (متوسط): **${avgInteractors}** • الذروة: **${row.peak_concurrent}** ` +
+      `> ${E('dot_red')} قبل الفحص: **${fmt(row.before_screening_minutes / (config_minutesPerTick()))}** ` +
+      `• ${E('dot_blue')} بوتات: **${fmt(row.bot_minutes / config_minutesPerTick())}** ` +
+      `• ${E('dot_yellow')} خاملين: **${fmt(row.idle_minutes / config_minutesPerTick())}**\n` +
+      `> ${E('dot_green')} متفاعلين حقيقيين (متوسط): **${avgInteractors}** • الذروة: **${row.peak_concurrent}** ` +
       `• ساعات تفاعل: **${hours}س**`
     );
   });
@@ -49,7 +50,7 @@ function config_minutesPerTick() {
 function buildTopMembersEmbed(guild, rows, month) {
   const embed = new EmbedBuilder()
     .setColor(config.colors.embed)
-    .setTitle(`⭐ توب المتفاعلين بالفويس - ${guild.name}`)
+    .setTitle(`${E('star')} توب المتفاعلين بالفويس - ${guild.name}`)
     .setFooter({ text: `الشهر: ${month} • يُصفّر مع بداية كل شهر` })
     .setTimestamp();
 
@@ -71,14 +72,14 @@ function buildEmptyRegionEmbed(kind = 'voice') {
   const p = config.commandPrefix;
   return new EmbedBuilder()
     .setColor(config.colors.embed)
-    .setTitle('🌐 ماكو سيرفرات متاحة')
+    .setTitle(`${E('globe')} ماكو سيرفرات متاحة`)
     .setDescription('البوت غير موجود بأي سيرفر حاليًا.');
 }
 
 function buildLegendLine() {
   return (
-    '🔴 قبل الفحص  •  🔵 البوتات بالرومات الصوتية  •  ' +
-    '🟡 الحسابات الخاملة (المدفونة)  •  🟢 العدد بعد الفحص'
+    `${E('dot_red')} قبل الفحص  •  ${E('dot_blue')} البوتات بالرومات الصوتية  •  ` +
+    `${E('dot_yellow')} الحسابات الخاملة (المدفونة)  •  ${E('dot_green')} العدد بعد الفحص`
   );
 }
 

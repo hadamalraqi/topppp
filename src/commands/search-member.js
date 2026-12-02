@@ -1,6 +1,7 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { stmts, currentMonth } = require('../database');
 const config = require('../config');
+const { E } = require('../utils/theme');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -21,7 +22,7 @@ module.exports = {
 
     const embed = new EmbedBuilder()
       .setColor(config.colors.embed)
-      .setTitle(`📊 إحصائيات ${user.username}`)
+      .setTitle(`${E('stats')} إحصائيات ${user.username}`)
       .setThumbnail(user.displayAvatarURL())
       .addFields(
         { name: 'ساعات التفاعل هذا الشهر', value: `${hours} ساعة`, inline: true },

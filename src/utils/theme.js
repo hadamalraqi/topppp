@@ -12,17 +12,13 @@ const PREFIX = 'vx_';
 
 // المفتاح ← الإيموجي العادي الاحتياطي. (أسماء ملفات assets/emojis/<key>.png)
 const FALLBACK = {
-  voice: '🎙️',
-  text: '💬',
-  gulf: '🌴',
-  iraq: '🇮🇶',
-  globe: '🌍',
-  refresh: '🔄',
-  search: '🔎',
-  trophy: '🏅',
-  star: '⭐',
-  crown: '👑',
-  hourglass: '⏳',
+  voice: '🎙️', text: '💬', gulf: '🌴', iraq: '🇮🇶', globe: '🌍', refresh: '🔄', search: '🔎',
+  trophy: '🏅', star: '⭐', crown: '👑', hourglass: '⏳',
+  ok: '✅', err: '❌', warn: '⚠️', info: 'ℹ️', stats: '📊', block: '🚫', trash: '🗑️',
+  plus: '➕', minus: '➖', list: '📋', pin: '📌', note: '📝', calendar: '📅', alert: '🚨',
+  user: '👤', home: '🏠', timer: '⏱️', settings: '⚙️', move: '🔀',
+  r1: '🥇', r2: '🥈', r3: '🥉', r4: '4️⃣', r5: '5️⃣', r6: '6️⃣', r7: '7️⃣', r8: '8️⃣', r9: '9️⃣', r10: '🔟',
+  dot_red: '🔴', dot_blue: '🔵', dot_yellow: '🟡', dot_green: '🟢',
 };
 
 let ids = {};
@@ -52,4 +48,7 @@ const LABELS = {
   serverTop: 'متصدرين السيرفر',
 };
 
-module.exports = { E, icon, LABELS, PREFIX, FALLBACK };
+/** يحدّث آيديات الإيموجيات بالذاكرة (تُستدعى من المزامنة التلقائية) */
+function setIds(map) { ids = map || {}; }
+
+module.exports = { E, icon, LABELS, PREFIX, FALLBACK, setIds };

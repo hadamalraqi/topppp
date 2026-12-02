@@ -19,6 +19,7 @@
 const { stmts, currentMonth, currentDay, currentWeekStart } = require('./database');
 const config = require('./config');
 const { getSpamLogChannelId } = require('./utils/botSettings');
+const { E } = require('./utils/theme');
 
 const SPAM_REPEAT_COUNT = 5;          // عدد التكرارات
 const SPAM_WINDOW_MS = 10 * 1000;     // خلال هالمدة
@@ -52,11 +53,11 @@ async function sendSpamAlert(botClient, { guild, author, content }) {
     const preview = content.length > 300 ? `${content.slice(0, 300)}…` : content;
     await channel.send({
       content:
-        `🚨 **سبام مكتشف بالكتابي**\n` +
-        `👤 العضو: <@${author.id}> (${author.id})\n` +
-        `🏠 السيرفر: ${guild.name} (${guild.id})\n` +
-        `⏱️ انحظر من عدّاد الكتابي لمدة 3 دقايق\n` +
-        `💬 الرسالة المكررة:\n> ${preview}`,
+        `${E('alert')} **سبام مكتشف بالكتابي**\n` +
+        `${E('user')} العضو: <@${author.id}> (${author.id})\n` +
+        `${E('home')} السيرفر: ${guild.name} (${guild.id})\n` +
+        `${E('timer')} انحظر من عدّاد الكتابي لمدة 3 دقايق\n` +
+        `${E('text')} الرسالة المكررة:\n> ${preview}`,
       allowedMentions: { parse: [] },
     });
   } catch (err) {

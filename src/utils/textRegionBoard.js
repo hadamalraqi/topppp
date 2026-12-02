@@ -11,7 +11,7 @@ const { E } = require('./theme');
 const EMPTY_TEXT = { messages_month: 0, messages_today: 0, messages_week: 0, unique_talkers: 0 };
 
 const nextUpdateLine = () => `${E('hourglass')} **التحديث القادم:** <t:${nextRefreshUnix()}:R>`;
-const lastUpdateLine = (month, icon = '📅') => `-# ${icon} ${month} • آخر تحديث <t:${Math.floor(Date.now() / 1000)}:R>`;
+const lastUpdateLine = (month, icon = `${E('calendar')}`) => `-# ${icon} ${month} • آخر تحديث <t:${Math.floor(Date.now() / 1000)}:R>`;
 
 function collectTextEntries(client, limit = LAYOUT_ROWS.length, region = null) {
   const month = currentMonth();
@@ -50,7 +50,7 @@ function buildEmptyAssignedEmbed(region) {
   return new EmbedBuilder()
     .setColor(config.colors.embed)
     .setTitle(`${r.emoji} ماكو سيرفرات بريجن ${r.label}`)
-    .setDescription('عيّن سيرفرات لهذا الريجن من `/panel` ← **🌍 تعيين ريجن سيرفرات**.');
+    .setDescription(`عيّن سيرفرات لهذا الريجن من \`/panel\` ← **${E('globe')} تعيين ريجن سيرفرات**.`);
 }
 
 async function buildTextRegionBoardPayload(client, opts = {}) {

@@ -2,6 +2,7 @@ const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 const { stmts } = require('../database');
 const { isValidGuildId, canManageRegion, NO_PERMISSION_TEXT } = require('../utils/region');
 const { account } = require('../account');
+const { E } = require('../utils/theme');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -25,7 +26,7 @@ module.exports = {
     const guildId = (interaction.options.getString('الايدي') || interaction.guildId || '').trim();
 
     if (!isValidGuildId(guildId)) {
-      await interaction.reply({ content: '❌ الآيدي غلط. لازم يكون أرقام فقط (17 إلى 20 رقم).', ephemeral: true });
+      await interaction.reply({ content: `${E('err')} الآيدي غلط. لازم يكون أرقام فقط (17 إلى 20 رقم).`, ephemeral: true });
       return;
     }
 
@@ -35,12 +36,12 @@ module.exports = {
     const name = guild ? `**${guild.name}**` : `\`${guildId}\``;
 
     if (result.changes === 0) {
-      await interaction.reply({ content: `ℹ️ ${name} مو موجود بالريجن أصلًا.`, ephemeral: true });
+      await interaction.reply({ content: `${E('info')} ${name} مو موجود بالريجن أصلًا.`, ephemeral: true });
       return;
     }
 
     await interaction.reply({
-      content: `🗑️ تمت إزالة ${name} من الريجن. (المتبقي: **${total}** سيرفر)`,
+      content: `${E('trash')} تمت إزالة ${name} من الريجن. (المتبقي: **${total}** سيرفر)`,
       ephemeral: true,
     });
   },

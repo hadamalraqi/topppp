@@ -1,6 +1,7 @@
 const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 const { stmts } = require('../database');
 const { canManageRegion, NO_PERMISSION_TEXT } = require('../utils/region');
+const { E } = require('../utils/theme');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -17,7 +18,7 @@ module.exports = {
     const id = interaction.options.getString('الايدي').trim();
     const r = stmts.removeBlockedUser.run(id);
     await interaction.reply({
-      content: r.changes > 0 ? `✅ تم إلغاء حجب <@${id}>.` : `ℹ️ <@${id}> مو محجوب أصلًا.`,
+      content: r.changes > 0 ? `${E('ok')} تم إلغاء حجب <@${id}>.` : `${E('info')} <@${id}> مو محجوب أصلًا.`,
       ephemeral: true,
     });
   },

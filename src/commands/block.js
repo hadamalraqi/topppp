@@ -1,6 +1,7 @@
 const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 const { applyBlock, parseUserId } = require('../utils/blockActions');
 const { canManageRegion, NO_PERMISSION_TEXT } = require('../utils/region');
+const { E } = require('../utils/theme');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -16,12 +17,12 @@ module.exports = {
     }
     const id = parseUserId(interaction.options.getString('الايدي'));
     if (!id) {
-      await interaction.reply({ content: '❌ آيدي غلط.', ephemeral: true });
+      await interaction.reply({ content: `${E('err')} آيدي غلط.`, ephemeral: true });
       return;
     }
     const added = applyBlock(id, interaction.user.id);
     await interaction.reply({
-      content: added ? `🚫 تم حجب <@${id}>.` : `ℹ️ <@${id}> محجوب من قبل.`,
+      content: added ? `${E('block')} تم حجب <@${id}>.` : `${E('info')} <@${id}> محجوب من قبل.`,
       ephemeral: true,
       allowedMentions: { parse: [] },
     });

@@ -1,5 +1,6 @@
 const { ActionRowBuilder, StringSelectMenuBuilder } = require('discord.js');
 const { stmts, currentMonth } = require('../database');
+const { E } = require('./theme');
 
 const BLOCK_SELECT_ID = 'unblock_select';
 const MAX_OPTIONS = 25; // حد ديسكورد للقائمة المنسدلة
@@ -44,7 +45,7 @@ async function buildBlockedSelect(client) {
 
   const hidden = rows.length - shown.length;
   const content =
-    `🚫 **المحجوبين (${rows.length})** — اختر حساب لإلغاء حجبه:` +
+    `${E('block')} **المحجوبين (${rows.length})** — اختر حساب لإلغاء حجبه:` +
     (hidden > 0 ? `\n-# ويوجد ${hidden} غيرهم، ألغِ حجبهم بالآيدي: unblock <id>` : '');
 
   return { content, components: [new ActionRowBuilder().addComponents(select)] };
