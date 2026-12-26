@@ -70,6 +70,7 @@ function handleMessage(message, botClient) {
   if (!message.guild) return;                    // تجاهل DMs
   if (!message.author) return;
   if (message.author.bot) return;                // البوتات لا تُحسب
+  if (message.system || message.webhookId) return; // رسائل النظام (انضمام/بوست/تثبيت/ثريد) والويبهوك مو رسائل أعضاء
   if (!message.content || message.content.length === 0) return; // رسائل فارغة (مرفقات فقط)؟ تُحسب إذا فيها محتوى
 
   const guildId = message.guild.id;

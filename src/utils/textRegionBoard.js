@@ -1,6 +1,6 @@
 const { AttachmentBuilder, EmbedBuilder } = require('discord.js');
 const config = require('../config');
-const { stmts, currentMonth } = require('../database');
+const { currentMonth, getTextView } = require('../database');
 const { renderTextRegionImage, LAYOUT_ROWS } = require('./textRegionImage');
 const { nextRefreshUnix } = require('./refreshClock');
 const { buildEmptyRegionEmbed } = require('./embeds');
@@ -8,13 +8,10 @@ const { REGIONS, regionGuildIds } = require('./regions');
 const { buildPanelComponents } = require('./regionPanelUi');
 const { E } = require('./theme');
 
-const EMPTY_TEXT = { messages_month: 0, messages_today: 0, messages_week: 0, unique_talkers: 0 };
-
 const nextUpdateLine = () => `${E('hourglass')} **التحديث القادم:** <t:${nextRefreshUnix()}:R>`;
 const lastUpdateLine = (month, icon = `${E('calendar')}`) => `-# ${icon} ${month} • آخر تحديث <t:${Math.floor(Date.now() / 1000)}:R>`;
 
 function collectTextEntries(client, limit = LAYOUT_ROWS.length, region = null) {
-  const month = currentMonth();
   const candidates = [];
 
   // إذا حُدد ريجن (gulf/iraq): بس السيرفرات المعيّنة له. بدون ريجن: كل السيرفرات (السلوك القديم).
@@ -22,7 +19,7 @@ function collectTextEntries(client, limit = LAYOUT_ROWS.length, region = null) {
 
   for (const guild of client.guilds.cache.values()) {
     if (allowed && !allowed.has(guild.id)) continue;
-    const stats = stmts.getTextStats.get(guild.id, month) || EMPTY_TEXT;
+    const stats = getTextView(guild.id);
     candidates.push({
       guild,
       stats,

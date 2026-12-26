@@ -290,4 +290,30 @@ const stmts = {
   `),
 };
 
-module.exports = { db, stmts, currentMonth, currentDay, currentWeekStart };
+/**
+ * عدّادات الكتابي للعرض:
+ *  - اليوم والأسبوع يرجعون صفر إذا آخر رسالة كانت بيوم/أسبوع قديم.
+ *  - الأسبوع اللي يبدأ بشهر وينتهي بالثاني ينجمع من الشهرين.
+ */
+function getTextView(guildId) {
+  const month = currentMonth();
+  const today = currentDay();
+  const weekStart = currentWeekStart();
+  const row = stmts.getTextStats.get(guildId, month);
+
+  let week = row?.week_start === weekStart ? row.messages_week : 0;
+  const startMonth = weekStart.slice(0, 7);
+  if (startMonth !== month) {
+    const prev = stmts.getTextStats.get(guildId, startMonth);
+    if (prev?.week_start === weekStart) week += prev.messages_week;
+  }
+
+  return {
+    messages_month: row?.messages_month || 0,
+    messages_today: row?.today_date === today ? row.messages_today : 0,
+    messages_week: week,
+    unique_talkers: row?.unique_talkers || 0,
+  };
+}
+
+module.exports = { db, stmts, currentMonth, currentDay, currentWeekStart, getTextView };
