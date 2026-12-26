@@ -13,6 +13,14 @@ async function main() {
   // 1) الإيموجيات المخصصة أولًا (ترفع الناقص تلقائيًا) — قبل تحميل باقي الملفات حتى تنطبق على كل شي
   await syncEmojis({ token: config.token, clientId: config.clientId });
 
+  // الخزن الدائم: نحمّل البيانات من Postgres قبل أي شي يقرأها
+  try {
+    await require('./pgSync').startPostgres();
+  } catch (err) {
+    console.error('❌ فشل الاتصال بـ Postgres:', err.message);
+    process.exit(1);
+  }
+
   // 2) بعدها نحمّل البوت
   const { Client, GatewayIntentBits, Collection } = require('discord.js');
   const commands = require('./commands');

@@ -2,7 +2,12 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const config = require('./config');
 
-const db = new Database(path.join(__dirname, '..', 'data.sqlite'));
+// مكان القاعدة: DATA_DIR أو مسار Volume (بـ Railway يتحدد وحده)، وإلا مجلد المشروع
+const DATA_DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(__dirname, '..');
+require('fs').mkdirSync(DATA_DIR, { recursive: true });
+const DB_FILE = path.join(DATA_DIR, 'data.sqlite');
+console.log(`💾 قاعدة البيانات: ${DB_FILE}`);
+const db = new Database(DB_FILE);
 db.pragma('journal_mode = WAL');
 
 db.exec(`
