@@ -6,7 +6,9 @@ const config = require('./config');
 const account = new Client({ checkUpdate: false });
 
 let resolveReady;
-const readyPromise = new Promise((resolve) => { resolveReady = resolve; });
+const readyPromise = new Promise((resolve) => {
+  resolveReady = resolve;
+});
 
 let announced = false;
 const onReady = () => {
@@ -16,20 +18,39 @@ const onReady = () => {
   console.log(`📡 الحساب موجود بـ ${account.guilds.cache.size} سيرفر — كلها بتنحسب`);
   resolveReady(account);
 };
+
 // discord.js-selfbot-v13 v3 غيّر اسم الحدث لـ clientReady — نسمع الاثنين
 account.on('clientReady', onReady);
 account.on('ready', onReady);
 
-account.on('disconnected', () => console.warn('⚠️ الحساب انقطع عن ديسكورد، بنحاول أعادة الاتصال تلقائيًا.'));
-account.on('error', (err) => console.error('⚠️ خطأ بالحساب:', err.message));
+account.on('disconnected', () => {
+  announced = false;
+  console.warn('⚠️ الحساب انقطع عن ديسكورد، بنحاول إعادة الاتصال تلقائيًا.');
+});
+
+account.on('error', (err) => {
+  console.error('⚠️ خطأ بالحساب:', err && err.message ? err.message : err);
+});
 
 /** يدخل بالحساب، ينتظر جاهزيته، ويرجع العميل */
 async function startAccount() {
-  if (!config.accountToken) {
-    throw new Error('ACCOUNT_TOKEN فاضي بملف .env — هذا التوكن هو اللي يحسب الفويس بكل سيرفراتك.');
+  const rawToken = config.accountToken;
+  const token = typeof rawToken === 'string' ? rawToken.trim() : '';
+
+  if (!token) {
+    console.warn('⚠️ ACCOUNT_TOKEN فاضي أو غير موجود — لن يتم تشغيل الحساب.');
+    return null;
   }
-  await account.login(config.accountToken);
-  return await readyPromise;
+
+  try {
+    await account.login(token);
+    return await readyPromise;
+  } catch (err) {
+    const code = err && err.code ? err.code : '';
+    const msg = err && err.message ? err.message : String(err);
+    console.error(`❌ فشل تشغيل الحساب${code ? ` [${code}]` : ''}: ${msg}`);
+    return null;
+  }
 }
 
 module.exports = { account, startAccount };
