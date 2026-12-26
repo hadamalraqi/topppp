@@ -1,10 +1,15 @@
 require('dotenv').config();
 
+const cleanEnv = (val) => {
+  if (typeof val !== 'string') return '';
+  return val.trim().replace(/^["']|["']$/g, '');
+};
+
 module.exports = {
-  token: process.env.DISCORD_TOKEN,
-  clientId: process.env.CLIENT_ID,
-  accountToken: process.env.ACCOUNT_TOKEN,
-  testGuildId: process.env.GUILD_ID_FOR_TESTING || null,
+  token: cleanEnv(process.env.DISCORD_TOKEN),
+  clientId: cleanEnv(process.env.CLIENT_ID),
+  accountToken: cleanEnv(process.env.ACCOUNT_TOKEN),
+  testGuildId: cleanEnv(process.env.GUILD_ID_FOR_TESTING) || null,
   tickIntervalSeconds: parseInt(process.env.TICK_INTERVAL_SECONDS || '60', 10),
 
   // تشغيل/إيقاف عدّاد الرسائل الكتابية (selfbot). اطفيه إذا السيرفرات كثيرة وصار ثقيل.
@@ -28,11 +33,14 @@ module.exports = {
     ? Math.max(0.1, parseFloat(process.env.VOICE_IDLE_AFTER_HOURS))
     : 4,
 
-  boardLink: process.env.BOARD_LINK || '', // رابط يظهر تحت عنوان اللوحة (اختياري)
+  boardLink: cleanEnv(process.env.BOARD_LINK) || '', // رابط يظهر تحت عنوان اللوحة (اختياري)
 
-  commandPrefix: process.env.COMMAND_PREFIX || '-',
+  commandPrefix: cleanEnv(process.env.COMMAND_PREFIX) || '-',
 
-  ownerIds: (process.env.OWNER_IDS || '').split(',').map((x) => x.trim()).filter(Boolean),
+  ownerIds: (process.env.OWNER_IDS || '')
+    .split(',')
+    .map((x) => cleanEnv(x))
+    .filter(Boolean),
 
   colors: {
     beforeScreening: 0xed4245,
