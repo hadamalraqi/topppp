@@ -13,6 +13,8 @@ const { refreshAllPanels } = require('./ready');
 const { handleRegionPanelInteraction } = require('../utils/regionPanelUi');
 const { BLOCK_SELECT_ID } = require('../utils/blockActions');
 const { E } = require('../utils/theme');
+const { handleReport } = require('../utils/reports');
+const { handleSettings } = require('../utils/settingsPanel');
 
 module.exports = {
   name: 'interactionCreate',
@@ -24,6 +26,9 @@ module.exports = {
         await command.execute(interaction);
         return;
       }
+
+      if (await handleReport(interaction)) return;
+      if (await handleSettings(interaction)) return;
 
       // ── قوائم/أزرار لوحات الريجنات (متاحة للكل) ──
       if (!interaction.isChatInputCommand() && (await handleRegionPanelInteraction(interaction))) return;

@@ -8,7 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const PREFIX = 'vx_';
+const PREFIX = 'vx2_'; // بادئة جديدة حتى تنرفع الأيقونات البيضاء بدل القديمة
 
 // المفتاح ← الإيموجي العادي الاحتياطي. (أسماء ملفات assets/emojis/<key>.png)
 const FALLBACK = {

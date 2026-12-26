@@ -71,7 +71,7 @@ async function buildTextRegionBoardPayload(client, opts = {}) {
   }
 
   try {
-    const png = await renderTextRegionImage(entries);
+    const png = await renderTextRegionImage(entries, region);
     return {
       content: header + (opts.panel ? nextUpdateLine() : lastUpdateLine(month)),
       files: [new AttachmentBuilder(png, { name: 'text-top.png' })],

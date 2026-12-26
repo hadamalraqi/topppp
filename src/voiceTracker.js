@@ -1,8 +1,29 @@
 const { stmts, currentMonth } = require('./database');
 const { classifyVoiceMember } = require('./utils/idleDetection');
 const config = require('./config');
+const { getOpt, getSpamLogChannelId } = require('./utils/botSettings');
+const { E } = require('./utils/theme');
 
-const LONG_STAY_MS = config.voiceIdleAfterHours * 60 * 60 * 1000;
+// الأعضاء المعتبرين توكن حاليًا: `${guildId}:${userId}`
+const tokens = new Set();
+const isVoiceToken = (guildId, userId) => getOpt('voice_protect') === '1' && tokens.has(`${guildId}:${userId}`);
+let alertClient = null;
+
+const forget = (key) => { channelSince.delete(key); tokens.delete(key); };
+
+async function alertToken(guild, userId, minutes) {
+  try {
+    const id = getSpamLogChannelId();
+    if (!id || !alertClient) return;
+    const channel = await alertClient.channels.fetch(id);
+    await channel.send({
+      content: `${E('alert')} **حماية الفويس:** <@${userId}> (${userId}) بسيرفر **${guild.name}** صارله أكثر من ${minutes} دقيقة بنفس الروم، انحسب توكن لحد ما يغيّر أو يطلع.`,
+      allowedMentions: { parse: [] },
+    });
+  } catch (err) {
+    console.warn('⚠️ فشل تنبيه حماية الفويس:', err.message);
+  }
+}
 
 // يتتبع من أي وقت كل عضو "مستقر" بنفس الروم الصوتي (بالذاكرة بس، يتصفّر مع إعادة تشغيل البوت
 // وهذا مقبول لأنه مؤقت بطبيعته). key: `${guildId}:${userId}` → { channelId, since }
@@ -23,6 +44,8 @@ function snapshotGuild(guild, cfg = {}) {
   }
 
   const now = Date.now();
+  const protect = getOpt('voice_protect') === '1';
+  const limitMin = Number(getOpt('voice_idle_minutes'));
   const seenKeys = new Set();
 
   for (const [, voiceState] of voiceStates) {
@@ -40,9 +63,12 @@ function snapshotGuild(guild, cfg = {}) {
       const prev = channelSince.get(key);
       if (!prev || prev.channelId !== voiceState.channelId) {
         channelSince.set(key, { channelId: voiceState.channelId, since: now });
-      } else if (now - prev.since >= LONG_STAY_MS) {
+        tokens.delete(key);
+      } else if (protect && now - prev.since >= limitMin * 60 * 1000) {
         longStay = true;
+        if (!tokens.has(key)) { tokens.add(key); alertToken(guild, voiceState.id, limitMin); }
       }
+      if (!longStay) tokens.delete(key);
     }
 
     // فحص الحجب: المحجوب يُنحسب خامل
@@ -59,7 +85,7 @@ function snapshotGuild(guild, cfg = {}) {
   // ننضف تتبع كل عضو طلع من الفويس بهذا السيرفر، عشان لو رجع يدخل يبدأ عدّ جديد من الصفر
   const guildPrefix = `${guild.id}:`;
   for (const key of channelSince.keys()) {
-    if (key.startsWith(guildPrefix) && !seenKeys.has(key)) channelSince.delete(key);
+    if (key.startsWith(guildPrefix) && !seenKeys.has(key)) forget(key);
   }
 
   return { beforeScreening, bots, idle, realInteractors, realMemberIds };
@@ -104,10 +130,15 @@ function runTickInner(client) {
   }
 }
 
-function startVoiceTracker(client) {
+function startVoiceTracker(client, botClient) {
+  alertClient = botClient;
+  // تغيير الروم أو الطلوع يصفّر فورًا (حتى لو صار بين لقطتين)
+  client.on('voiceStateUpdate', (before, after) => {
+    if (before.channelId !== after.channelId) forget(`${after.guild.id}:${after.id}`);
+  });
   const intervalMs = config.tickIntervalSeconds * 1000;
   runTick(client);
   return setInterval(() => runTick(client), intervalMs);
 }
 
-module.exports = { startVoiceTracker, runTick, snapshotGuild };
+module.exports = { startVoiceTracker, runTick, snapshotGuild, isVoiceToken };

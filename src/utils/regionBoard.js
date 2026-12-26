@@ -92,7 +92,7 @@ async function buildRegionBoardPayload(client, opts = {}) {
   }
 
   try {
-    const png = await renderRegionImage(entries);
+    const png = await renderRegionImage(entries, region);
     return withPanel({
       content: header + (opts.panel ? nextUpdateLine() : lastUpdateLine(month)),
       files: [new AttachmentBuilder(png, { name: 'region-top.png' })],

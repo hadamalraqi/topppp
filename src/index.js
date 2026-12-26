@@ -42,7 +42,7 @@ async function main() {
   startAccount()
     .then((acc) => {
       try {
-        startVoiceTracker(acc);
+        startVoiceTracker(acc, client);
         startTextTracker(acc, client); // عدّاد الكتابي من نفس الحساب؛ client (البوت الرسمي) لإرسال تنبيه السبام
       } catch (err) {
         console.error('⚠️ خطأ بتشغيل المتتبعات:', err);

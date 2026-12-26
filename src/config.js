@@ -28,6 +28,8 @@ module.exports = {
     ? Math.max(0.1, parseFloat(process.env.VOICE_IDLE_AFTER_HOURS))
     : 4,
 
+  boardLink: process.env.BOARD_LINK || '', // رابط يظهر تحت عنوان اللوحة (اختياري)
+
   commandPrefix: process.env.COMMAND_PREFIX || '-',
 
   ownerIds: (process.env.OWNER_IDS || '').split(',').map((x) => x.trim()).filter(Boolean),

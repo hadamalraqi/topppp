@@ -21,9 +21,8 @@ const config = require('./config');
 const { getSpamLogChannelId } = require('./utils/botSettings');
 const { E } = require('./utils/theme');
 
-const SPAM_REPEAT_COUNT = 5;          // عدد التكرارات
-const SPAM_WINDOW_MS = 10 * 1000;     // خلال هالمدة
-const SPAM_MUTE_MS = 3 * 60 * 1000;   // مدة الحظر المؤقت بعد الكشف
+const { getOpt } = require('./utils/botSettings');
+const { normalize, isJunk, hasBlockedWord } = require('./utils/spamFilter');
 
 // key: `${guildId}:${userId}` → [{ content, ts }, ...] (آخر 5 رسائل بس)
 const recentMessages = new Map();
@@ -44,7 +43,7 @@ function isCurrentlyMuted(key, now) {
   return true;
 }
 
-async function sendSpamAlert(botClient, { guild, author, content }) {
+async function sendSpamAlert(botClient, { guild, author, content, minutes }) {
   try {
     const channelId = getSpamLogChannelId();
     if (!channelId || !botClient) return;
@@ -56,8 +55,8 @@ async function sendSpamAlert(botClient, { guild, author, content }) {
         `${E('alert')} **سبام مكتشف بالكتابي**\n` +
         `${E('user')} العضو: <@${author.id}> (${author.id})\n` +
         `${E('home')} السيرفر: ${guild.name} (${guild.id})\n` +
-        `${E('timer')} انحظر من عدّاد الكتابي لمدة 3 دقايق\n` +
-        `${E('text')} الرسالة المكررة:\n> ${preview}`,
+        `${E('timer')} انحظر من عدّاد الكتابي لمدة ${minutes} دقيقة\n` +
+        `${E('text')} آخر رسالة:\n> ${preview}`,
       allowedMentions: { parse: [] },
     });
   } catch (err) {
@@ -81,27 +80,28 @@ function handleMessage(message, botClient) {
   // عضو تحت حظر سبام مؤقت حالياً: نتجاهل رسالته كليًا
   if (isCurrentlyMuted(key, now)) return;
 
-  // ── كشف السبام: نفس الرسالة بالضبط 5 مرات خلال 10 ثواني ──
+  // ── كشف السبام: تكرار (حتى مع تغيير بسيط) أو إغراق رسائل ──
   const content = message.content;
-  let history = recentMessages.get(key);
-  if (!history) {
-    history = [];
-    recentMessages.set(key, history);
-  }
-  history.push({ content, ts: now });
-  while (history.length > SPAM_REPEAT_COUNT) history.shift();
+  const repeat = Number(getOpt('spam_repeat'));
+  const windowMs = Number(getOpt('spam_window_sec')) * 1000;
+  const flood = repeat * 2; // رسائل مختلفة بس هواية جدًا بنفس المدة
+  const norm = normalize(content) || content.trim();
 
-  const isSpam =
-    history.length === SPAM_REPEAT_COUNT &&
-    history.every((m) => m.content === content) &&
-    now - history[0].ts <= SPAM_WINDOW_MS;
+  const history = (recentMessages.get(key) || []).filter((m) => now - m.ts <= windowMs);
+  history.push({ norm, ts: now });
+  while (history.length > flood) history.shift();
+  recentMessages.set(key, history);
 
-  if (isSpam) {
-    mutedUntil.set(key, now + SPAM_MUTE_MS);
+  if (history.filter((m) => m.norm === norm).length >= repeat || history.length >= flood) {
+    const minutes = Number(getOpt('spam_mute_min'));
+    mutedUntil.set(key, now + minutes * 60 * 1000);
     recentMessages.delete(key);
-    sendSpamAlert(botClient, { guild: message.guild, author: message.author, content });
+    sendSpamAlert(botClient, { guild: message.guild, author: message.author, content, minutes });
     return; // الرسالة اللي كشفت السبام نفسها ما تُحسب
   }
+
+  // حشو أو كلمة مفلترة: ما تنحسب (بدون حظر)
+  if (isJunk(content) || hasBlockedWord(content, getOpt('spam_words'))) return;
 
   const month = currentMonth();
   const today = todayKey();

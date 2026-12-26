@@ -191,7 +191,8 @@ function buildPanelChooser() {
       buildChannelRow('text_iraq', label('text_iraq')),
       new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId(ASSIGN.startBtn).setLabel(LABELS.assignRegion).setEmoji(icon('globe')).setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId(REFRESH_BTN).setLabel(LABELS.refreshPanels).setEmoji(icon('refresh')).setStyle(ButtonStyle.Success)
+        new ButtonBuilder().setCustomId(REFRESH_BTN).setLabel(LABELS.refreshPanels).setEmoji(icon('refresh')).setStyle(ButtonStyle.Success),
+        new ButtonBuilder().setCustomId('cfg_open').setLabel('البلاغات والحماية').setEmoji(icon('settings')).setStyle(ButtonStyle.Secondary)
       ),
     ],
   };

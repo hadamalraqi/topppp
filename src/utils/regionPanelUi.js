@@ -14,6 +14,8 @@ const { REGIONS, isRegion, regionGuildIds } = require('./regions');
 const { parseUserId } = require('./blockActions');
 const { account } = require('../account');
 const { E, icon, LABELS } = require('./theme');
+const { isVoiceToken } = require('../voiceTracker');
+const { reportRow } = require('./reports');
 
 const ID = {
   select: 'rb_select',
@@ -124,7 +126,8 @@ async function handleRegionPanelInteraction(interaction) {
       return true;
     }
     const month = currentMonth();
-    const rows = topMembersInGuild(type, guildId, 10);
+    const rows = topMembersInGuild(type, guildId, 25)
+      .filter((x) => type !== 'voice' || !isVoiceToken(guildId, x.user_id)).slice(0, 10);
     const embed = baseEmbed(`${E(type)} أعلى 10 تفاعل ${typeLabel} — ${gName(guildId)}`);
     embed.setDescription(rows.length ? lines(type, rows) : 'ماكو بيانات كافية لهذا الشهر لحد الآن.');
     if (type === 'voice') {
@@ -134,7 +137,7 @@ async function handleRegionPanelInteraction(interaction) {
       const total = stmts.getTextStats.get(guildId, month)?.messages_month || 0;
       embed.addFields({ name: 'مجموع الرسائل الكامل بالسيرفر', value: `**${nf(total)}** ${tail} هذا الشهر`, inline: false });
     }
-    await interaction.reply({ embeds: [embed], ephemeral: true, allowedMentions: { parse: [] } });
+    await interaction.reply({ embeds: [embed], components: [reportRow(kind, guildId)], ephemeral: true, allowedMentions: { parse: [] } });
     return true;
   }
 
