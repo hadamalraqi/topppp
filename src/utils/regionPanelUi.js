@@ -14,7 +14,9 @@ const { REGIONS, isRegion, regionGuildIds } = require('./regions');
 const { parseUserId } = require('./blockActions');
 const { account } = require('../account');
 const { E, icon, LABELS } = require('./theme');
-const { isVoiceToken } = require('../voiceTracker');
+const { isVoiceToken, snapshotGuild } = require('../voiceTracker');
+const { activeTalkersNow } = require('../textTracker');
+const { serverLink } = require('./serverLink');
 const { reportRow } = require('./reports');
 
 const ID = {
@@ -130,14 +132,37 @@ async function handleRegionPanelInteraction(interaction) {
       .filter((x) => type !== 'voice' || !isVoiceToken(guildId, x.user_id)).slice(0, 10);
     const embed = baseEmbed(`${E(type)} أعلى 10 تفاعل ${typeLabel} — ${gName(guildId)}`);
     embed.setDescription(rows.length ? lines(type, rows) : 'ماكو بيانات كافية لهذا الشهر لحد الآن.');
+    const guild = account.guilds.cache.get(guildId);
+    const field = (name, value) => ({ name, value: `**${value}**`, inline: true });
+    const members = guild ? nf(guild.memberCount) : '—';
     if (type === 'voice') {
+      // أرقام لحظية من رومات الفويس
+      const live = guild ? snapshotGuild(guild, stmts.getGuildConfig.get(guildId) || {}) : null;
       const total = stmts.getGuildStats.get(guildId, month)?.person_minutes || 0;
-      embed.addFields({ name: 'مجموع الفويس الكامل بالسيرفر', value: `**${hours(total)}** ${tail} هذا الشهر`, inline: false });
+      embed.addFields(
+        field('الوهمي (بوتات بالفويس)', live ? nf(live.bots) : '—'),
+        field('الخاملين', live ? nf(live.idle) : '—'),
+        field('العدد الآن بالفويس', live ? nf(live.beforeScreening) : '—'),
+        field('المتفاعلين الآن', live ? nf(live.realInteractors) : '—'),
+        field('مجموع أعضاء السيرفر', members),
+        { name: 'مجموع الفويس الكامل بالسيرفر', value: `**${hours(total)}** ${tail} هذا الشهر`, inline: false }
+      );
     } else {
-      const total = stmts.getTextStats.get(guildId, month)?.messages_month || 0;
-      embed.addFields({ name: 'مجموع الرسائل الكامل بالسيرفر', value: `**${nf(total)}** ${tail} هذا الشهر`, inline: false });
+      const stats = stmts.getTextStats.get(guildId, month);
+      const total = stats?.messages_month || 0;
+      const silent = guild ? nf(Math.max(0, guild.memberCount - (stats?.unique_talkers || 0))) : '—';
+      embed.addFields(
+        field('رسائل البوتات (هذا الشهر)', nf(stmts.getBotMessages.get(guildId, month)?.messages)),
+        field('الخاملين (ما كتبوا هذا الشهر)', silent),
+        field('المتفاعلين الآن (آخر 5 دقايق)', nf(activeTalkersNow(guildId))),
+        field('مجموع أعضاء السيرفر', members),
+        { name: 'مجموع الرسائل الكامل بالسيرفر', value: `**${nf(total)}** ${tail} هذا الشهر`, inline: false }
+      );
     }
-    await interaction.reply({ embeds: [embed], components: [reportRow(kind, guildId)], ephemeral: true, allowedMentions: { parse: [] } });
+    const row = reportRow(kind, guildId);
+    const url = serverLink(guildId, guild);
+    if (url) row.addComponents(new ButtonBuilder().setLabel('رابط السيرفر').setStyle(ButtonStyle.Link).setURL(url));
+    await interaction.reply({ embeds: [embed], components: [row], ephemeral: true, allowedMentions: { parse: [] } });
     return true;
   }
 

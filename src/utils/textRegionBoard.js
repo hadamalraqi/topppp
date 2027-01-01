@@ -1,6 +1,6 @@
 const { AttachmentBuilder, EmbedBuilder } = require('discord.js');
 const config = require('../config');
-const { currentMonth, getTextView } = require('../database');
+const { currentMonth, getTextView, trackedIds } = require('../database');
 const { renderTextRegionImage, LAYOUT_ROWS } = require('./textRegionImage');
 const { nextRefreshUnix } = require('./refreshClock');
 const { buildEmptyRegionEmbed } = require('./embeds');
@@ -14,11 +14,11 @@ const lastUpdateLine = (month, icon = `${E('calendar')}`) => `-# ${icon} ${month
 function collectTextEntries(client, limit = LAYOUT_ROWS.length, region = null) {
   const candidates = [];
 
-  // إذا حُدد ريجن (gulf/iraq): بس السيرفرات المعيّنة له. بدون ريجن: كل السيرفرات (السلوك القديم).
-  const allowed = region ? new Set(regionGuildIds(region)) : null;
+  // إذا حُدد ريجن (gulf/iraq): بس السيرفرات المعيّنة له. بدون ريجن: كل السيرفرات المضافة.
+  const allowed = new Set(region ? regionGuildIds(region) : trackedIds());
 
   for (const guild of client.guilds.cache.values()) {
-    if (allowed && !allowed.has(guild.id)) continue;
+    if (!allowed.has(guild.id)) continue;
     const stats = getTextView(guild.id);
     candidates.push({
       guild,

@@ -15,6 +15,7 @@ const { BLOCK_SELECT_ID } = require('../utils/blockActions');
 const { E } = require('../utils/theme');
 const { handleReport } = require('../utils/reports');
 const { handleSettings } = require('../utils/settingsPanel');
+const { handleServerManage } = require('../utils/serverManage');
 
 module.exports = {
   name: 'interactionCreate',
@@ -29,6 +30,7 @@ module.exports = {
 
       if (await handleReport(interaction)) return;
       if (await handleSettings(interaction)) return;
+      if (await handleServerManage(interaction)) return;
 
       // ── قوائم/أزرار لوحات الريجنات (متاحة للكل) ──
       if (!interaction.isChatInputCommand() && (await handleRegionPanelInteraction(interaction))) return;
@@ -42,7 +44,8 @@ module.exports = {
         await interaction.deferReply({ ephemeral: true });
         const r = await refreshAllPanels(interaction.client);
         let text;
-        if (r.busy) text = `${E('hourglass')} فيه تحديث شغال حاليًا، جرّب بعد ثواني.`;
+        if (r.offline) text = `${E('hourglass')} الحساب بعده ديتصل، جرّب بعد دقيقة.`;
+        else if (r.busy) text = `${E('hourglass')} فيه تحديث شغال حاليًا، جرّب بعد ثواني.`;
         else if (r.updated + r.failed === 0) text = `${E('info')} ماكو لوحات مفعّلة لحد الآن. فعّلها من القوائم بنفس الرسالة.`;
         else text = `${E('ok')} تم تحديث **${r.updated}** لوحة` + (r.failed ? `\n${E('warn')} تعذر تحديث **${r.failed}** (تأكد من صلاحيات البوت أو إن الرسالة موجودة).` : '.');
         await interaction.editReply({ content: text });
@@ -66,7 +69,8 @@ module.exports = {
         }
         if (interaction.isModalSubmit() && assignBase === R.ASSIGN.modal && isRegion(assignRegion)) {
           const raw = interaction.fields.getTextInputValue(R.ASSIGN.input);
-          const result = R.assignServersToRegion(interaction.user.id, raw, assignRegion);
+          const result = R.assignServersToRegion(interaction.user.id, raw, assignRegion,
+            interaction.fields.getTextInputValue(R.LINK_INPUT_ID));
           const text = R.formatAssignResult(result, assignRegion);
           await interaction.reply({ content: text.length > 1900 ? `${text.slice(0, 1900)}…` : text, ephemeral: true });
           return;
@@ -179,12 +183,19 @@ module.exports = {
         await interaction.reply({ content: `${E('stats')} <@${userId}> عنده **${hours}** ساعة تفاعل هذا الشهر.`, ephemeral: true });
         return;
       }
+      // زر/قائمة قديمة ما إلها معالج: نرد بدل "فشل التفاعل"
+      if ((interaction.isMessageComponent() || interaction.isModalSubmit()) && !interaction.replied && !interaction.deferred) {
+        await interaction.reply({ content: `${E('info')} هذا الزر قديم، استخدم اللوحة الجديدة أو \`/panel\`.`, ephemeral: true });
+      }
     } catch (err) {
+      // 10062 / 40060: ديسكورد سد التفاعل (تأخر أو انرد عليه)، ماكو شي نسويه
+      if (err.code === 10062 || err.code === 40060) return console.warn('⚠️ تفاعل منتهي:', err.message);
       console.error('خطأ بمعالجة التفاعل:', err);
       if (interaction.isRepliable()) {
-        const msg = { content: `${E('warn')} صار خطأ غير متوقع.` };
-        if (interaction.deferred || interaction.replied) await interaction.editReply(msg).catch(() => {});
-        else await interaction.reply({ ...msg, ephemeral: true }).catch(() => {});
+        const msg = { content: `${E('warn')} صار خطأ مؤقت، جرّب مرة ثانية بعد شوي.`, ephemeral: true };
+        // followUp حتى ما نكتب الخطأ فوق رسالة موجودة
+        if (interaction.deferred || interaction.replied) await interaction.followUp(msg).catch(() => {});
+        else await interaction.reply(msg).catch(() => {});
       }
     }
   },

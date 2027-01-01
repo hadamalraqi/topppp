@@ -9,6 +9,8 @@ let refreshing = false;
 /** يحدّث كل لوحات الريجنات فورًا. يرجع { busy } أو { updated, failed } */
 async function refreshAllPanels(client) {
   if (refreshing) return { busy: true, updated: 0, failed: 0 };
+  // الحساب مو متصل = ما نلمس اللوحات (حتى ما تنمسح أو تطلع فارغة)
+  if (!account.isReady()) return { busy: false, offline: true, updated: 0, failed: 0 };
   refreshing = true;
   const stats = { busy: false, updated: 0, failed: 0 };
   try {
@@ -34,6 +36,8 @@ async function refreshKind(client, k, stats = { updated: 0, failed: 0 }) {
       stats.updated += 1;
     } catch (err) {
       stats.failed += 1;
+      // الرسالة أو الروم انمسح: ننسى اللوحة بدل ما نعيد المحاولة للأبد
+      if (err.code === 10008 || err.code === 10003) stmts.deleteRegionPanel.run(guild.id, k.key);
       console.warn(`⚠️ تعذر تحديث لوحة ${k.regionName} بسيرفر ${guild.id}:`, err.message);
     }
   }

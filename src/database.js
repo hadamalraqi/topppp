@@ -96,6 +96,20 @@ CREATE TABLE IF NOT EXISTS bot_settings (
   value TEXT
 );
 
+-- رسائل البوتات لكل سيرفر
+CREATE TABLE IF NOT EXISTS text_bot_stats (
+  guild_id TEXT NOT NULL,
+  month TEXT NOT NULL,
+  messages INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (guild_id, month)
+);
+
+-- رابط دعوة اختياري لكل سيرفر (للزر تحت تفاصيل السيرفر)
+CREATE TABLE IF NOT EXISTS server_links (
+  guild_id TEXT PRIMARY KEY,
+  url TEXT
+);
+
 -- ═══════════ الريجنات (خليجي / عراقي) ═══════════
 
 -- كل سيرفر ينتمي لريجن واحد: gulf أو iraq
@@ -196,8 +210,29 @@ const stmts = {
   topGuildsForMonth: db.prepare(`SELECT * FROM guild_stats WHERE month = ? ORDER BY person_minutes DESC LIMIT ?`),
 
   addRegionServer: db.prepare(`INSERT OR IGNORE INTO region_servers (guild_id, added_by, added_at) VALUES (?, ?, ?)`),
-  removeRegionServer: db.prepare(`DELETE FROM region_servers WHERE guild_id = ?`),
-  listRegionServers: db.prepare(`SELECT * FROM region_servers ORDER BY added_at ASC`),
+  // «المضافة» = المعيّنة لريجن (من /panel) + المضافة بأمر add
+  listRegionServers: db.prepare(`
+    SELECT guild_id, MIN(added_at) AS added_at FROM (
+      SELECT guild_id, added_at FROM region_servers
+      UNION ALL
+      SELECT guild_id, set_at AS added_at FROM server_regions
+    ) AS t GROUP BY guild_id ORDER BY added_at ASC
+  `),
+  isTracked: db.prepare(`
+    SELECT 1 FROM region_servers WHERE guild_id = ?
+    UNION ALL SELECT 1 FROM server_regions WHERE guild_id = ?
+  `),
+
+  bumpBotMessages: db.prepare(`
+    INSERT INTO text_bot_stats (guild_id, month, messages) VALUES (?, ?, 1)
+    ON CONFLICT(guild_id, month) DO UPDATE SET messages = messages + 1
+  `),
+  getBotMessages: db.prepare(`SELECT messages FROM text_bot_stats WHERE guild_id = ? AND month = ?`),
+  getServerLink: db.prepare(`SELECT url FROM server_links WHERE guild_id = ?`),
+  setServerLink: db.prepare(`
+    INSERT INTO server_links (guild_id, url) VALUES (?, ?)
+    ON CONFLICT(guild_id) DO UPDATE SET url = excluded.url
+  `),
   topRegionGuildsForMonth: db.prepare(`
     SELECT gs.* FROM guild_stats gs
     JOIN region_servers rs ON rs.guild_id = gs.guild_id
@@ -282,6 +317,8 @@ const stmts = {
     ON CONFLICT(guild_id, kind) DO UPDATE SET channel_id = excluded.channel_id, message_id = excluded.message_id
   `),
 
+  deleteRegionPanel: db.prepare(`DELETE FROM region_panels WHERE guild_id = ? AND kind = ?`),
+
   // ═══════════ إعدادات عامة (key/value) ═══════════
   getSetting: db.prepare(`SELECT value FROM bot_settings WHERE key = ?`),
   setSetting: db.prepare(`
@@ -289,6 +326,19 @@ const stmts = {
     ON CONFLICT(key) DO UPDATE SET value = excluded.value
   `),
 };
+
+// الإزالة تشيل السيرفر من كل القوائم (بياناته القديمة تبقى محفوظة)
+const deletions = ['region_servers', 'server_regions', 'server_links']
+  .map((t) => db.prepare(`DELETE FROM ${t} WHERE guild_id = ?`));
+stmts.removeRegionServer = {
+  run: db.transaction((guildId) => {
+    const [a, b] = deletions.map((d) => d.run(guildId).changes);
+    return { changes: a || b ? 1 : 0 };
+  }),
+};
+
+const isTracked = (guildId) => Boolean(stmts.isTracked.get(guildId, guildId));
+const trackedIds = () => stmts.listRegionServers.all().map((r) => r.guild_id);
 
 /**
  * عدّادات الكتابي للعرض:
@@ -316,4 +366,4 @@ function getTextView(guildId) {
   };
 }
 
-module.exports = { db, stmts, currentMonth, currentDay, currentWeekStart, getTextView };
+module.exports = { db, stmts, currentMonth, currentDay, currentWeekStart, getTextView, isTracked, trackedIds };

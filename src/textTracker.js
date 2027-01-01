@@ -16,7 +16,7 @@
  *  - يُرسل تنبيه لروم اللوق المحدد بأمر `-log` (إذا محدد).
  *  - التتبع بالذاكرة بس (مؤقت بطبيعته، يتصفّر مع إعادة تشغيل البوت).
  */
-const { stmts, currentMonth, currentDay, currentWeekStart } = require('./database');
+const { stmts, currentMonth, currentDay, currentWeekStart, isTracked } = require('./database');
 const config = require('./config');
 const { getSpamLogChannelId } = require('./utils/botSettings');
 const { E } = require('./utils/theme');
@@ -28,6 +28,18 @@ const { normalize, isJunk, hasBlockedWord } = require('./utils/spamFilter');
 const recentMessages = new Map();
 // key: `${guildId}:${userId}` → timestamp يوقف عنده الحظر المؤقت
 const mutedUntil = new Map();
+// guildId → (userId → وقت آخر رسالة محسوبة) لعدد المتفاعلين الآن
+const lastActive = new Map();
+const NOW_WINDOW_MS = 5 * 60 * 1000;
+
+/** عدد الأعضاء الي كتبوا خلال آخر 5 دقايق */
+function activeTalkersNow(guildId) {
+  const users = lastActive.get(guildId);
+  if (!users) return 0;
+  const limit = Date.now() - NOW_WINDOW_MS;
+  for (const [userId, ts] of users) if (ts < limit) users.delete(userId);
+  return users.size;
+}
 
 function todayKey() {
   return currentDay();
@@ -64,13 +76,26 @@ async function sendSpamAlert(botClient, { guild, author, content, minutes }) {
   }
 }
 
+// تنظيف الذاكرة كل 10 دقايق حتى ما تكبر مع الوقت
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, list] of recentMessages) if (now - (list.at(-1)?.ts || 0) > 10 * 60 * 1000) recentMessages.delete(key);
+  for (const [key, until] of mutedUntil) if (now >= until) mutedUntil.delete(key);
+  for (const guildId of lastActive.keys()) if (!activeTalkersNow(guildId)) lastActive.delete(guildId);
+}, 10 * 60 * 1000).unref();
+
 /** يُستدعى مرة لكل رسالة جديدة (event messageCreate) */
 function handleMessage(message, botClient) {
   if (!config.textCountingEnabled) return;
   if (!message.guild) return;                    // تجاهل DMs
   if (!message.author) return;
-  if (message.author.bot) return;                // البوتات لا تُحسب
-  if (message.system || message.webhookId) return; // رسائل النظام (انضمام/بوست/تثبيت/ثريد) والويبهوك مو رسائل أعضاء
+  if (!isTracked(message.guild.id)) return;      // السيرفرات المضافة فقط
+  if (message.system) return;                    // رسائل النظام (انضمام/بوست/تثبيت/ثريد)
+  if (message.author.bot || message.webhookId) { // البوتات والويبهوك: عداد منفصل
+    try { stmts.bumpBotMessages.run(message.guild.id, currentMonth()); }
+    catch (err) { console.error('⚠️ خطأ بعدّاد رسائل البوتات:', err.message); }
+    return;
+  }
   if (!message.content || message.content.length === 0) return; // رسائل فارغة (مرفقات فقط)؟ تُحسب إذا فيها محتوى
 
   const guildId = message.guild.id;
@@ -121,6 +146,8 @@ function handleMessage(message, botClient) {
     });
 
     if (!isBlocked) {
+      if (!lastActive.has(guildId)) lastActive.set(guildId, new Map());
+      lastActive.get(guildId).set(userId, now);
       stmts.addTextTalker.run({ guild_id: guildId, month, user_id: userId });
       stmts.updateTextTalkerCount.run(guildId, month, guildId, month);
       stmts.bumpTextMember.run({ guild_id: guildId, month, user_id: userId });
@@ -139,8 +166,11 @@ function startTextTracker(accountClient, botClient) {
     console.log('⏸️ عدّاد الكتابي متوقف (TEXT_COUNTING_ENABLED=false)');
     return;
   }
-  accountClient.on('messageCreate', (message) => handleMessage(message, botClient));
-  console.log('📝 عدّاد الكتابي شغال — يعدّ من كل الرومات النصية بكل سيرفرات الحساب.');
+  accountClient.on('messageCreate', (message) => {
+    try { handleMessage(message, botClient); }
+    catch (err) { console.error('⚠️ خطأ بعدّاد الكتابي:', err.message); }
+  });
+  console.log('📝 عدّاد الكتابي شغال — يعدّ من الرومات النصية بالسيرفرات المضافة فقط.');
 }
 
-module.exports = { startTextTracker, handleMessage };
+module.exports = { startTextTracker, handleMessage, activeTalkersNow };

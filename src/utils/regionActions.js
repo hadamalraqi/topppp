@@ -19,6 +19,7 @@ const { buildTextRegionBoardPayload } = require('./textRegionBoard');
 const { account } = require('../account');
 const { REGIONS, regionGuildIds } = require('./regions');
 const { E, icon, LABELS } = require('./theme');
+const { parseInvite } = require('./serverLink');
 
 const KINDS = {
   voice: {
@@ -103,6 +104,7 @@ const ASSIGN = {
   input: 'region_assign_input',
 };
 const REFRESH_BTN = 'region_refresh_panels';
+const LINK_INPUT_ID = 'region_assign_link';
 
 const makeId = (base, kind) => `${base}:${kind}`;
 function parseId(customId) {
@@ -174,6 +176,8 @@ function buildPanelChooser() {
         '',
         `${E('globe')} **${LABELS.assignRegion}:**` + ' حط آيدي سيرفر واختار خليجي أو عراقي، وينتقل للوحات ذاك الريجن.',
         `${E('refresh')} **${LABELS.refreshPanels}:** يحدّث كل اللوحات الحالية فورًا بدون ما تنزلها من جديد.`,
+        `${E('trash')} **إزالة سيرفر:** يوقف مراقبته ويشيله من اللوحات.`,
+        `${E('plus')} **عدد سيرفرات الفويس:** كم سيرفر يطلع بلوحة الفويس (6 إلى 15).`,
       ].join('\n')
     );
   const label = (kind) => {
@@ -192,7 +196,9 @@ function buildPanelChooser() {
       new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId(ASSIGN.startBtn).setLabel(LABELS.assignRegion).setEmoji(icon('globe')).setStyle(ButtonStyle.Primary),
         new ButtonBuilder().setCustomId(REFRESH_BTN).setLabel(LABELS.refreshPanels).setEmoji(icon('refresh')).setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId('cfg_open').setLabel('البلاغات والحماية').setEmoji(icon('settings')).setStyle(ButtonStyle.Secondary)
+        new ButtonBuilder().setCustomId('cfg_open').setLabel('البلاغات والحماية').setEmoji(icon('settings')).setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId('srv_remove').setLabel('إزالة سيرفر').setEmoji(icon('trash')).setStyle(ButtonStyle.Danger),
+        new ButtonBuilder().setCustomId('srv_rows').setLabel('عدد سيرفرات الفويس').setEmoji(icon('plus')).setStyle(ButtonStyle.Secondary)
       ),
     ],
   };
@@ -225,12 +231,18 @@ function buildAssignModal(region) {
     .setPlaceholder('123456789012345678')
     .setStyle(TextInputStyle.Paragraph)
     .setRequired(true);
-  modal.addComponents(new ActionRowBuilder().addComponents(input));
+  const link = new TextInputBuilder()
+    .setCustomId(LINK_INPUT_ID)
+    .setLabel('رابط السيرفر (اختياري، لسيرفر واحد)')
+    .setPlaceholder('discord.gg/xxxx')
+    .setStyle(TextInputStyle.Short)
+    .setRequired(false);
+  modal.addComponents(new ActionRowBuilder().addComponents(input), new ActionRowBuilder().addComponents(link));
   return modal;
 }
 
 /** يعيّن السيرفرات للريجن. لو السيرفر كان بالريجن الثاني ينتقل منه. */
-function assignServersToRegion(userId, rawText, region) {
+function assignServersToRegion(userId, rawText, region, rawLink = '') {
   const tokens = [...new Set(String(rawText || '').split(/[\s,،;]+/).filter(Boolean))];
   const result = { assigned: [], moved: [], same: [], invalid: [], notInAccount: [] };
   for (const id of tokens) {
@@ -243,6 +255,12 @@ function assignServersToRegion(userId, rawText, region) {
     (prev ? result.moved : result.assigned).push(entry);
   }
   result.total = regionGuildIds(region).length;
+  if (String(rawLink).trim()) {
+    const url = parseInvite(rawLink);
+    const ids = tokens.filter(isValidGuildId);
+    if (url && ids.length === 1) { stmts.setServerLink.run(ids[0], url); result.link = 'saved'; }
+    else result.link = 'rejected';
+  }
   return result;
 }
 
@@ -262,6 +280,8 @@ function formatAssignResult(result, region) {
   if (result.notInAccount.length) {
     lines.push(`${E('warn')} الحساب الشخصي مو موجود بهذي السيرفرات (ما تطلع باللوحة إلا إذا الحساب داخلها): ${result.notInAccount.map(label).join('، ')}`);
   }
+  if (result.link === 'saved') lines.push(`${E('ok')} انحفظ رابط السيرفر.`);
+  if (result.link === 'rejected') lines.push(`${E('warn')} الرابط ما انحفظ: لازم يكون discord.gg/… ومع آيدي سيرفر واحد فقط.`);
   lines.push(`${E('stats')} سيرفرات ريجن ${r.label}: **${result.total}**`);
   return lines.join('\n');
 }
@@ -356,6 +376,8 @@ async function activatePanel(client, guild, channel, kind = 'voice_gulf') {
     return { ok: false, message: `${E('err')} البوت ما عنده صلاحيات بـ <#${channel.id}>: **${missing.join('، ')}**` };
   }
 
+  if (!account.isReady()) return { ok: false, message: `${E('hourglass')} الحساب بعده ديتصل، جرّب بعد دقيقة.` };
+
   let message;
   try {
     const payload = await k.buildPayload(account, { panel: true });
@@ -384,7 +406,7 @@ async function activatePanel(client, guild, channel, kind = 'voice_gulf') {
 }
 
 module.exports = {
-  KINDS, PANEL_KINDS, BASE, ASSIGN, REFRESH_BTN, ADD_INPUT_ID,
+  KINDS, PANEL_KINDS, BASE, ASSIGN, REFRESH_BTN, ADD_INPUT_ID, LINK_INPUT_ID,
   makeId, parseId,
   buildRegionMenu, buildPanelChooser, buildChannelRow,
   buildAssignPicker, buildAssignModal, assignServersToRegion, formatAssignResult,

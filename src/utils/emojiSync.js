@@ -17,6 +17,7 @@ async function call(token, method, url, body) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const res = await fetch(`${API}${url}`, {
       method,
+      signal: AbortSignal.timeout(15000),
       headers: { Authorization: `Bot ${token}`, 'Content-Type': 'application/json' },
       body: body ? JSON.stringify(body) : undefined,
     });

@@ -1,4 +1,4 @@
-const { stmts, currentMonth } = require('./database');
+const { stmts, currentMonth, isTracked } = require('./database');
 const { classifyVoiceMember } = require('./utils/idleDetection');
 const config = require('./config');
 const { getOpt, getSpamLogChannelId } = require('./utils/botSettings');
@@ -92,6 +92,7 @@ function snapshotGuild(guild, cfg = {}) {
 }
 
 function runTick(client) {
+  if (client.isReady?.() === false) return; // منقطع: لا نعدّ من بيانات قديمة
   try { runTickInner(client); } catch (err) { console.error('⚠️ خطأ بلقطة الفويس:', err); }
 }
 
@@ -101,6 +102,11 @@ function runTickInner(client) {
 
   for (const guild of client.guilds.cache.values()) {
     try {
+      // المراقبة للسيرفرات المضافة فقط
+      if (!isTracked(guild.id)) {
+        for (const key of channelSince.keys()) if (key.startsWith(`${guild.id}:`)) forget(key);
+        continue;
+      }
       const cfg = stmts.getGuildConfig.get(guild.id) || {};
       const { beforeScreening, bots, idle, realInteractors, realMemberIds } = snapshotGuild(guild, cfg);
 

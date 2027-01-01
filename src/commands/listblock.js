@@ -14,11 +14,12 @@ module.exports = {
       await interaction.reply({ content: NO_PERMISSION_TEXT, ephemeral: true });
       return;
     }
+    await interaction.deferReply({ ephemeral: true }); // جلب الأسماء ممكن ياخذ أكثر من 3 ثواني
     const built = await buildBlockedSelect(interaction.client);
     if (!built) {
-      await interaction.reply({ content: `${E('info')} ماكو أحد محجوب.`, ephemeral: true });
+      await interaction.editReply({ content: `${E('info')} ماكو أحد محجوب.` });
       return;
     }
-    await interaction.reply({ ...built, ephemeral: true });
+    await interaction.editReply(built);
   },
 };

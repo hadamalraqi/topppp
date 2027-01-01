@@ -73,7 +73,7 @@ function buildEmptyRegionEmbed(kind = 'voice') {
   return new EmbedBuilder()
     .setColor(config.colors.embed)
     .setTitle(`${E('globe')} ماكو سيرفرات متاحة`)
-    .setDescription('البوت غير موجود بأي سيرفر حاليًا.');
+    .setDescription('ماكو سيرفرات مضافة، أو الحساب مو موجود بيها.');
 }
 
 function buildLegendLine() {

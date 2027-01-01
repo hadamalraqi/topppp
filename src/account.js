@@ -15,7 +15,7 @@ const onReady = () => {
   if (announced) return; // بعض النسخ ترسل الحدث مرتين
   announced = true;
   console.log(`🔑 الحساب متصل: ${account.user.tag}`);
-  console.log(`📡 الحساب موجود بـ ${account.guilds.cache.size} سيرفر — كلها بتنحسب`);
+  console.log(`📡 الحساب موجود بـ ${account.guilds.cache.size} سيرفر — ينحسب منها المضافة فقط`);
   resolveReady(account);
 };
 
@@ -49,6 +49,7 @@ async function startAccount() {
     const code = err && err.code ? err.code : '';
     const msg = err && err.message ? err.message : String(err);
     console.error(`❌ فشل تشغيل الحساب${code ? ` [${code}]` : ''}: ${msg}`);
+    account.badToken = /TOKEN_INVALID|invalid token/i.test(`${code} ${msg}`);
     return null;
   }
 }

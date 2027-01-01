@@ -1,7 +1,7 @@
 const { AttachmentBuilder, EmbedBuilder } = require('discord.js');
 const config = require('../config');
-const { stmts, currentMonth } = require('../database');
-const { renderRegionImage, LAYOUT_ROWS } = require('./regionImage');
+const { stmts, currentMonth, trackedIds } = require('../database');
+const { renderRegionImage, voiceRows } = require('./regionImage');
 const { buildTopServersEmbed, buildEmptyRegionEmbed, buildLegendLine } = require('./embeds');
 const { nextRefreshUnix } = require('./refreshClock');
 const { REGIONS, regionGuildIds } = require('./regions');
@@ -27,15 +27,15 @@ const lastUpdateLine = (month, icon = `${E('calendar')}`) => `-# ${icon} ${month
  *  - كل السيرفرات الي الحساب الشخصي موجود بيها (هو اللي يحسب).
  *    ملاحظة: client هنا لازم يكون عميل الحساب (src/account) حتى تجي الأسماء والصور صح.
  */
-function collectRegionEntries(client, limit = LAYOUT_ROWS.length, region = null) {
+function collectRegionEntries(client, limit = voiceRows(), region = null) {
   const month = currentMonth();
   const candidates = [];
 
-  // إذا حُدد ريجن (gulf/iraq): بس السيرفرات المعيّنة له. بدون ريجن: كل السيرفرات (السلوك القديم).
-  const allowed = region ? new Set(regionGuildIds(region)) : null;
+  // إذا حُدد ريجن (gulf/iraq): بس السيرفرات المعيّنة له. بدون ريجن: كل السيرفرات المضافة.
+  const allowed = new Set(region ? regionGuildIds(region) : trackedIds());
 
   for (const guild of client.guilds.cache.values()) {
-    if (allowed && !allowed.has(guild.id)) continue;
+    if (!allowed.has(guild.id)) continue;
     candidates.push({
       guild,
       peaks: stmts.getGuildPeaks.get(guild.id) || EMPTY_PEAKS,
@@ -85,7 +85,7 @@ async function buildRegionBoardPayload(client, opts = {}) {
     return withPanel({ content: '', files: [], embeds: [buildEmptyRegionEmbed()] });
   }
 
-  const entries = collectRegionEntries(client, LAYOUT_ROWS.length, region);
+  const entries = collectRegionEntries(client, voiceRows(), region);
   if (entries.length === 0) {
     if (region) return withPanel({ content: '', files: [], embeds: [buildEmptyAssignedEmbed(region)] });
     return withPanel(buildFallbackPayload(client, month));
@@ -101,7 +101,8 @@ async function buildRegionBoardPayload(client, opts = {}) {
       components: region && opts.panel ? buildPanelComponents('voice', region, entries) : [],
     });
   } catch (err) {
-    console.error('❌ فشل رسم صورة توب الريجن، راح نرجع للإيمبد:', err);
+    console.error('❌ فشل رسم صورة توب الريجن:', err);
+    if (opts.panel) throw err; // اللوحة الدائمة تبقى مثل ما هي وتنعاد المحاولة
     if (region) return withPanel({ content: header, files: [], embeds: [buildEmptyAssignedEmbed(region)] });
     return withPanel(buildFallbackPayload(client, month));
   }
@@ -116,7 +117,7 @@ function buildEmptyAssignedEmbed(region) {
 }
 
 function buildFallbackPayload(client, month) {
-  const rows = stmts.topRegionGuildsForMonth.all(month, LAYOUT_ROWS.length);
+  const rows = stmts.topRegionGuildsForMonth.all(month, voiceRows());
   return {
     content: buildLegendLine(),
     files: [],

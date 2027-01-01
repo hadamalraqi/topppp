@@ -1,7 +1,11 @@
 /** لوحة الفويس — الرسم الفعلي بـ boardCanvas.js */
 const { renderBoard } = require('./boardCanvas');
 
-const LAYOUT_ROWS = Array(6).fill(null); // عدد السيرفرات باللوحة
+const { getOpt } = require('./botSettings');
+
+const ROW_CHOICES = [6, 8, 10, 12, 15];
+/** عدد السيرفرات بلوحة الفويس (يتغير من /panel، الافتراضي 6) */
+const voiceRows = () => Number(getOpt('voice_rows')) || 6;
 
 const COLS = [
   { key: 'before', label: 'العدد قبل الفحص', color: '#d91e45', legend: 'قبل الفحص' },
@@ -13,4 +17,4 @@ const COLS = [
 const renderRegionImage = (entries, region = null) =>
   renderBoard(entries, { title: 'لوحة متصدرين الريجن', region, cols: COLS });
 
-module.exports = { renderRegionImage, LAYOUT_ROWS };
+module.exports = { renderRegionImage, voiceRows, ROW_CHOICES };
