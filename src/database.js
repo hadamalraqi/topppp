@@ -110,6 +110,12 @@ CREATE TABLE IF NOT EXISTS server_links (
   url TEXT
 );
 
+-- إضافة يدوية على متفاعلين الفويس (تنعرض دائمًا كـ «يدوي»)
+CREATE TABLE IF NOT EXISTS server_bonus (
+  guild_id TEXT PRIMARY KEY,
+  amount INTEGER
+);
+
 -- ═══════════ الريجنات (خليجي / عراقي) ═══════════
 
 -- كل سيرفر ينتمي لريجن واحد: gulf أو iraq
@@ -228,6 +234,11 @@ const stmts = {
     ON CONFLICT(guild_id, month) DO UPDATE SET messages = messages + 1
   `),
   getBotMessages: db.prepare(`SELECT messages FROM text_bot_stats WHERE guild_id = ? AND month = ?`),
+  getServerBonus: db.prepare(`SELECT amount FROM server_bonus WHERE guild_id = ?`),
+  setServerBonus: db.prepare(`
+    INSERT INTO server_bonus (guild_id, amount) VALUES (?, ?)
+    ON CONFLICT(guild_id) DO UPDATE SET amount = excluded.amount
+  `),
   getServerLink: db.prepare(`SELECT url FROM server_links WHERE guild_id = ?`),
   setServerLink: db.prepare(`
     INSERT INTO server_links (guild_id, url) VALUES (?, ?)
@@ -328,7 +339,7 @@ const stmts = {
 };
 
 // الإزالة تشيل السيرفر من كل القوائم (بياناته القديمة تبقى محفوظة)
-const deletions = ['region_servers', 'server_regions', 'server_links']
+const deletions = ['region_servers', 'server_regions', 'server_links', 'server_bonus']
   .map((t) => db.prepare(`DELETE FROM ${t} WHERE guild_id = ?`));
 stmts.removeRegionServer = {
   run: db.transaction((guildId) => {

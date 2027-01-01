@@ -24,7 +24,6 @@ const DEFAULTS = {
   spam_window_sec: '10',
   spam_mute_min: '3',
   spam_words: '',
-  voice_rows: '6',
 };
 
 const getOpt = (key) => stmts.getSetting.get(key)?.value ?? DEFAULTS[key];

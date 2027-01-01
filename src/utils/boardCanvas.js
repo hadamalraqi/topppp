@@ -103,7 +103,8 @@ function avatar(ctx, img, name, cx, cy, r) {
 
 function stat(ctx, x, y, w, h, col, entry) {
   box(ctx, x, y, w, h, 14, 'rgba(255,255,255,0.88)');
-  text(ctx, col.label, x + w / 2, y + 17, { size: 15, color: col.color, max: w - 10, ar: true });
+  const label = col.key === 'real' && entry.bonus ? `يدوي +${entry.bonus}` : col.label;
+  text(ctx, label, x + w / 2, y + 17, { size: 15, color: col.color, max: w - 10, ar: true });
   text(ctx, count(entry[col.key]), x + w / 2, y + h - 21, { size: 29, color: col.color, max: w - 10, ar: true });
 }
 
@@ -157,19 +158,18 @@ function listRow(ctx, entry, img, rank, y, cols) {
  */
 async function renderBoard(entries, { title, region, cols }) {
   const b = await brand();
-  const shown = entries.slice(0, 15);
-  const height = H + Math.max(0, shown.length - 6) * 98; // اللوحة تطول حسب عدد السيرفرات
+  const shown = entries.slice(0, 6);
   const icons = await Promise.all(shown.map((e) => loadIcon(e.iconURL)));
 
-  const canvas = createCanvas(W, height);
+  const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
-  const g = ctx.createLinearGradient(0, 0, 0, height);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
   BG_STOPS.forEach(([p, c]) => g.addColorStop(p, c));
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, height);
+  ctx.fillRect(0, 0, W, H);
   ctx.globalAlpha = 0.6;
-  ctx.drawImage(b.left, 0, height - b.left.height);
-  ctx.drawImage(b.right, W - b.right.width, height - b.right.height);
+  ctx.drawImage(b.left, 0, H - b.left.height);
+  ctx.drawImage(b.right, W - b.right.width, H - b.right.height);
   ctx.globalAlpha = 1;
 
   // الرأس: اسم الريجن يسار، العنوان بالنص، الشعار يمين
@@ -193,15 +193,15 @@ async function renderBoard(entries, { title, region, cols }) {
   shown.slice(0, 3).forEach((e, i) => podium(ctx, e, icons[i], i + 1, ...spots[i], cols));
   shown.slice(3).forEach((e, i) => listRow(ctx, e, icons[i + 3], i + 4, 540 + i * 98, cols));
 
-  box(ctx, 48, height - 102, 1289, 82, 22, 'rgba(255,255,255,0.80)', '#ffffff');
+  box(ctx, 48, 838, 1289, 82, 22, 'rgba(255,255,255,0.80)', '#ffffff');
   const slot = 1289 / cols.length;
   cols.forEach((col, i) => {
     const right = 1337 - i * slot - 36;
     ctx.beginPath();
-    ctx.arc(right, height - 61, 12, 0, Math.PI * 2);
+    ctx.arc(right, 879, 12, 0, Math.PI * 2);
     ctx.fillStyle = col.color;
     ctx.fill();
-    text(ctx, col.legend, right - 24, height - 60, { size: 22, align: 'right', max: slot - 76, ar: true });
+    text(ctx, col.legend, right - 24, 880, { size: 22, align: 'right', max: slot - 76, ar: true });
   });
 
   return canvas.toBuffer('image/png');

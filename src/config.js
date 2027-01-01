@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 
 const cleanEnv = (val) => {
   if (typeof val !== 'string') return '';

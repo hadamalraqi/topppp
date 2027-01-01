@@ -55,7 +55,7 @@ function buildPanelComponents(type, region, entries) {
       .addOptions(entries.slice(0, 25).map((e, i) => ({
         label: `${i + 1}. ${e.name}`.slice(0, 100),
         emoji: icon(i === 0 ? 'crown' : 'star'),
-        description: (type === 'voice' ? `متفاعلين: ${nf(e.real)}` : `رسائل الشهر: ${nf(e.month)}`).slice(0, 100),
+        description: (type === 'voice' ? `متفاعلين: ${nf(e.real)}${e.bonus ? ` (منها ${nf(e.bonus)} يدوي)` : ''}` : `رسائل الشهر: ${nf(e.month)}`).slice(0, 100),
         value: e.id,
       })));
     rows.push(new ActionRowBuilder().addComponents(select));
@@ -139,12 +139,14 @@ async function handleRegionPanelInteraction(interaction) {
       // أرقام لحظية من رومات الفويس
       const live = guild ? snapshotGuild(guild, stmts.getGuildConfig.get(guildId) || {}) : null;
       const total = stmts.getGuildStats.get(guildId, month)?.person_minutes || 0;
+      const bonus = stmts.getServerBonus.get(guildId)?.amount || 0;
       embed.addFields(
         field('الوهمي (بوتات بالفويس)', live ? nf(live.bots) : '—'),
         field('الخاملين', live ? nf(live.idle) : '—'),
         field('العدد الآن بالفويس', live ? nf(live.beforeScreening) : '—'),
         field('المتفاعلين الآن', live ? nf(live.realInteractors) : '—'),
         field('مجموع أعضاء السيرفر', members),
+        ...(bonus ? [field('إضافة يدوية باللوحة', `+${nf(bonus)}`)] : []),
         { name: 'مجموع الفويس الكامل بالسيرفر', value: `**${hours(total)}** ${tail} هذا الشهر`, inline: false }
       );
     } else {

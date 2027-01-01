@@ -71,6 +71,21 @@ async function main() {
   client.on('error', (err) => console.error('⚠️ خطأ بالبوت:', err.message));
   client.on('shardError', (err) => console.error('⚠️ خطأ باتصال البوت:', err.message));
 
+  // إذا ديسكورد طلّع الحساب أثناء الشغل: ننبه بالكونسول وبروم تنبيهات الحماية
+  const { account } = require('./account');
+  const accountLost = async (reason) => {
+    const text = `🚨 الحساب طلع من ديسكورد (${reason}) والعدّ متوقف. افتح الحساب بالتطبيق وشوف إذا طالب تحقق أو تغيير كلمة سر، وبعدها حدّث ACCOUNT_TOKEN وأعد التشغيل.`;
+    console.error(text);
+    try {
+      const id = require('./utils/botSettings').getSpamLogChannelId();
+      if (id) await (await client.channels.fetch(id)).send(text);
+    } catch (err) {
+      console.warn('⚠️ ما انرسل تنبيه الحساب:', err.message);
+    }
+  };
+  account.on('invalidated', () => accountLost('الجلسة انلغت'));
+  account.on('shardDisconnect', (event) => accountLost(`رمز ${event?.code ?? 'غير معروف'}`));
+
   connectAccount(startAccount, (acc) => {
     startVoiceTracker(acc, client);
     startTextTracker(acc, client); // عدّاد الكتابي من نفس الحساب؛ client (البوت الرسمي) لإرسال تنبيه السبام

@@ -177,7 +177,7 @@ function buildPanelChooser() {
         `${E('globe')} **${LABELS.assignRegion}:**` + ' حط آيدي سيرفر واختار خليجي أو عراقي، وينتقل للوحات ذاك الريجن.',
         `${E('refresh')} **${LABELS.refreshPanels}:** يحدّث كل اللوحات الحالية فورًا بدون ما تنزلها من جديد.`,
         `${E('trash')} **إزالة سيرفر:** يوقف مراقبته ويشيله من اللوحات.`,
-        `${E('plus')} **عدد سيرفرات الفويس:** كم سيرفر يطلع بلوحة الفويس (6 إلى 15).`,
+        `${E('plus')} **زيادة أرقام سيرفر:** إضافة على متفاعلين الفويس، وتبين باللوحة إنها يدوية.`,
       ].join('\n')
     );
   const label = (kind) => {
@@ -198,7 +198,7 @@ function buildPanelChooser() {
         new ButtonBuilder().setCustomId(REFRESH_BTN).setLabel(LABELS.refreshPanels).setEmoji(icon('refresh')).setStyle(ButtonStyle.Success),
         new ButtonBuilder().setCustomId('cfg_open').setLabel('البلاغات والحماية').setEmoji(icon('settings')).setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId('srv_remove').setLabel('إزالة سيرفر').setEmoji(icon('trash')).setStyle(ButtonStyle.Danger),
-        new ButtonBuilder().setCustomId('srv_rows').setLabel('عدد سيرفرات الفويس').setEmoji(icon('plus')).setStyle(ButtonStyle.Secondary)
+        new ButtonBuilder().setCustomId('srv_boost').setLabel('زيادة أرقام سيرفر').setEmoji(icon('plus')).setStyle(ButtonStyle.Secondary)
       ),
     ],
   };
